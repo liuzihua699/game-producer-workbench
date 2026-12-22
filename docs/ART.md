@@ -59,11 +59,8 @@ $art-pipeline 给码头做一个雨天也看得清的路标。先给离线分工
 
 ## 提前连接 Tripo
 
-只想知道设备缺什么，可以先发 `$producer-doctor 只检查 Tripo`。它只看本机技能和全局连接配置。即使检查显示已配置，浏览器授权仍可能尚未完成或已过期。
-
-希望提前登录时，另发这句话。
-
-> 现在只连接 Tripo，请打开官方浏览器授权页让我登录。不上传素材，不生成，不消费。
+- `$producer-doctor tripo` 只查本机技能和全局连接配置。离线检查无法判断账号是否已登录。
+- `$producer-help tripo auth` 只显示下面的授权步骤，不打开浏览器。使用旧版项目帮助时，直接查阅本节即可。
 
 助手先确认当前连接名与地址，按 [Tripo 官方 Codex 连接说明](https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md#connect-in-codex) 操作。**以下命令会发起联网授权，不属于环境检查。**
 

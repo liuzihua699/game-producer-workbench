@@ -222,6 +222,7 @@ class InstallTests(unittest.TestCase):
         (self.home / installer.RECEIPT).write_bytes(json.dumps(data).encode())
 
     def test_legacy_upgrade_after_interrupted_commit(self):
+        self.version("1.2.1")
         for version in ("1.0.0", "1.1.0"):
             with self.subTest(version=version):
                 self.use_sandbox(version)
@@ -243,7 +244,7 @@ class InstallTests(unittest.TestCase):
                 with mock.patch.object(installer, "validate_installed", side_effect=interrupt):
                     with self.assertRaisesRegex(installer.Problem, "已回滚"):
                         installer.run(self.package, args)
-                self.assertEqual(placed, [(True, "1.2.0")])
+                self.assertEqual(placed, [(True, "1.2.1")])
                 after = read_only_snapshot(self.sandbox)
                 self.assertEqual(after[0], before[0])
                 self.assertEqual(after[1].keys(), before[1].keys())
@@ -396,13 +397,25 @@ class InstallTests(unittest.TestCase):
 
     def test_explicit_upgrade_protects_projects_and_appearance(self):
         self.invoke("--upgrade", code=5)
+        help_path = "App/Production/Desk/starter/.agents/skills/producer-help"
+        doctor_path = "skills/producer-doctor"
+        for rel in ("SKILL.md", "agents/openai.yaml"):
+            template = self.package / help_path / rel
+            template.parent.mkdir(parents=True, exist_ok=True)
+            template.write_bytes(b"original help")
+        manifest(self.package)
         self.invoke("--install")
         keep = [self.home / "projects.json", self.home / "appearance.json",
-                self.skills / "other-skill" / "SKILL.md", self.sandbox / "project" / "project.md"]
+                self.skills / "other-skill" / "SKILL.md", self.sandbox / "project" / "project.md",
+                self.sandbox / "project/.agents/skills/producer-help/SKILL.md",
+                self.sandbox / "project/.agents/skills/producer-help/agents/openai.yaml"]
         for path in keep:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"private user content")
         before = snapshot(self.sandbox)
+        for rel in ("SKILL.md", "agents/openai.yaml"):
+            (self.package / help_path / rel).write_bytes(b"updated help")
+            (self.package / doctor_path / rel).write_bytes(b"updated doctor")
         self.version("1.2.1")
         self.assertEqual(self.invoke("--check")["state"], "upgrade-available")
         self.invoke("--install", code=5)
@@ -410,8 +423,12 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(snapshot(self.sandbox), before)
         self.assertEqual(self.invoke("--upgrade")["state"], "upgraded")
         self.invoke("--verify")
+        for rel in ("SKILL.md", "agents/openai.yaml"):
+            self.assertEqual((self.home / help_path / rel).read_bytes(), b"updated help")
+            self.assertEqual((self.doctor / rel).read_bytes(), b"updated doctor")
         for path in keep:
-            self.assertEqual(path.read_bytes(), b"private user content")
+            self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns),
+                             before[path.relative_to(self.sandbox).as_posix()])
         self.assertFalse(any(".backup" in str(p) for p in self.sandbox.rglob("*")))
         self.version("1.2.0")
         self.invoke("--upgrade", code=5)

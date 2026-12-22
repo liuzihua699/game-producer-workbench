@@ -93,7 +93,7 @@ class UpgradeTests(unittest.TestCase):
             path.write_bytes(data)
         return app
 
-    def test_100_to_120_keeps_user_data_and_can_restore_after_real_art_init(self):
+    def test_100_to_121_keeps_user_data_and_can_restore_after_real_art_init(self):
         original = self.original_app()
         project = self.init(original)
         other = self.home / "另一款"
@@ -102,7 +102,8 @@ class UpgradeTests(unittest.TestCase):
         self.call(BOARD, "new", "--owner", "producer", "--title", "台灯", "--goal", "有灯",
                   "--scope", "Art/Test", "--milestone", "样机", "--accept", "看得清")
         kept = ("AGENTS.md", "Production/Start.md", ".codex/agents/game_engine.toml",
-                ".agents/skills/producer-workbench/SKILL.md")
+                ".agents/skills/producer-workbench/SKILL.md", ".agents/skills/producer-help/SKILL.md",
+                ".agents/skills/producer-help/agents/openai.yaml")
         for name in kept:
             with (self.game / name).open("ab") as stream:
                 stream.write(b"\n# custom\n")
@@ -111,7 +112,7 @@ class UpgradeTests(unittest.TestCase):
         proof.write_bytes(b"immutable")
         before = snapshot(self.home)
         report = self.upgrade()
-        self.assertEqual(report["version"], "1.2.0")
+        self.assertEqual(report["version"], "1.2.1")
         self.assertEqual(report, self.upgrade("--check"))
         self.assertEqual(report["project"]["id"], project["id"])
         self.assertEqual(report["state"], "ready")
@@ -151,17 +152,17 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(flow, json.loads(self.call(ART, "show", "TT-001")))
         self.assertEqual(snapshot(other), other_before)
 
-    def test_110_project_and_backup_keep_both_existing_help_files(self):
+    def test_legacy_backups_keep_both_existing_help_files(self):
         self.init(self.original_app())
         help_dir = self.game / ".agents/skills/producer-help"
         help_files = snapshot(help_dir)
-        result = self.upgrade("--apply")
-        self.assertEqual(snapshot(help_dir), help_files)
-        folder = self.game / BACKUPS / result["backup"]
-        record = json.loads((folder / "manifest.json").read_bytes())
-        self.assertEqual(record["version"], "1.2.0")
-        # 1.1.0 used the same runtime, art files, manifest fields and content-addressed key.
-        for version in ("1.0.0", "1.1.0"):
+        # 1.1.0 和 1.2.0 的美术文件、清单字段及备份编号算法均相同。
+        for version in ("1.1.0", "1.2.0", "1.0.0"):
+            result = self.upgrade("--apply")
+            self.assertEqual(snapshot(help_dir), help_files)
+            folder = self.game / BACKUPS / result["backup"]
+            record = json.loads((folder / "manifest.json").read_bytes())
+            self.assertEqual(record["version"], "1.2.1")
             record["version"] = version
             raw = json.dumps(record, ensure_ascii=False, indent=2).encode() + b"\n"
             key = hashlib.sha256(raw).hexdigest()[:32]
@@ -169,12 +170,14 @@ class UpgradeTests(unittest.TestCase):
             folder = folder.rename(folder.with_name(key))
             before = snapshot(self.home)
             self.assertEqual(self.upgrade("--check")["state"], "unchanged")
+            self.assertEqual(snapshot(self.home), before)
             if version == "1.0.0":
                 self.call(APP / TOOL, "--rollback", key, reject="版本不符")
-            self.assertEqual(snapshot(self.home), before)
-        self.assertEqual(self.upgrade("--rollback", key)["state"], "rolled-back")
-        self.assertEqual(snapshot(help_dir), help_files)
-        self.assertEqual(self.upgrade("--check")["state"], "ready")
+                self.assertEqual(snapshot(self.home), before)
+            else:
+                self.assertEqual(self.upgrade("--rollback", key)["state"], "rolled-back")
+                self.assertEqual(snapshot(help_dir), help_files)
+                self.assertEqual(self.upgrade("--check")["state"], "ready")
 
     def test_registered_root_archive_and_identity_are_required(self):
         self.init()
@@ -195,9 +198,9 @@ class UpgradeTests(unittest.TestCase):
         self.init()
         app = self.home / "程序/App"
         shutil.copytree(APP / "Production", app / "Production")
-        (app.parent / "VERSION").write_bytes(b"1.1.0")
-        self.call(app / TOOL, "--check", reject="1.2.0")
-        receipt = dict(schema=1, product="GameProducerWorkbench", version="1.2.0",
+        (app.parent / "VERSION").write_bytes(b"1.2.0")
+        self.call(app / TOOL, "--check", reject="1.2.1")
+        receipt = dict(schema=1, product="GameProducerWorkbench", version="1.2.1",
                        files={"App/" + name: hashlib.sha256(entry[0]).hexdigest()
                               for name, entry in snapshot(app).items()})
         (app.parent / ".workbench-install.json").write_text(json.dumps(receipt), encoding="utf8")

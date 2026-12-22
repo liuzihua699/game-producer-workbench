@@ -1,4 +1,4 @@
 interface:
   display_name: "制作人 · 帮助"
-  short_description: "查询项目进度、下一步和指令用法，也可询问本机缺少哪些工具。"
-  default_prompt: "$producer-help 请告诉我当前进度和下一步建议。"
+  short_description: "查看项目进度。用 doctor 检查环境，用 tripo auth 查看授权步骤。"
+  default_prompt: "$producer-help"

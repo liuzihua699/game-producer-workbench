@@ -20,11 +20,18 @@
 
 ## 先看看这台电脑缺什么
 
-对话里发 `$producer-doctor`，也可以说「检查一下本机环境，哪些现在能用？」。还没接入游戏也能查。要检查某款游戏，请在它的主目录打开会话。
+在 Codex 对话中直接发 `$producer-doctor`。只查一项时，在后面加一个英文单词。
 
-- `$producer-doctor 只检查 Blender` 会找本机程序和桥接脚本，不启动 Blender。
-- `$producer-doctor 只检查 Tripo` 会区分本机技能和 MCP 连接。离线检查无法判断登录是否有效。
-- 在新接入的游戏里也可以问 `$producer-help 美术流程缺什么工具？`。已有游戏保留原技能，升级工作台后直接发 `$producer-doctor` 即可。
+| 指令 | 用途 |
+| --- | --- |
+| `$producer-doctor` | 检查全部 |
+| `$producer-doctor workbench` | 检查工作台和当前游戏 |
+| `$producer-doctor art` | 检查美术流程和工具 |
+| `$producer-doctor blender` | 查找 Blender 和桥接脚本 |
+| `$producer-doctor tripo` | 检查 Tripo 技能和连接配置 |
+| `$producer-doctor help` | 查看用法，不运行检查 |
+
+未接入游戏时也能查本机。在游戏主目录打开会话，才能核对它的资料。在使用新版帮助的项目里，`$producer-help doctor art` 也能检查美术环境，`$producer-help tripo auth` 只说明怎样授权。升级工作台会保留已有游戏的帮助文件。
 
 检查不会安装软件、改项目、启动登录、上传或生成。Windows 工作台按 F1，在「制作人指令」中可复制指令。[诊断范围与排查](docs/INSTALL.md#环境检查) · [如何提前授权](docs/ART.md#提前连接-tripo)
 
@@ -50,7 +57,7 @@ $producer-discuss 如果玩家错过末班船，还能不能送完最后一封�
 
 | 你想做什么 | 可以直接发给制作人的话 |
 | --- | --- |
-| 查看现状 | `$producer-help 现在卡在哪里？只读。` |
+| 查看现状 | `$producer-help` |
 | 讨论想法 | `$producer-discuss 雨天看不清路标，先聊解决办法。` |
 | 整理提案 | `$producer-proposal 把刚才的讨论整理成待确认方案，写明验收条件。` |
 | 试做一小块 | `$producer-prototype 批准试做码头的一个路标，保留前后对照，先别合入。` |

@@ -5,27 +5,32 @@ description: 只读检查 Windows 游戏制作人工作台、当前游戏接入�
 
 # 制作人 · 环境检查
 
-只问用法或如何授权时，直接解释对应步骤。明确要求检查或单独调用本技能时，执行下方本地检查。可以在接入第一款游戏前使用。没有所在机器的命令权限时，明确说明无法实测。
+## 选择检查范围
 
-## 按问题选择范围
+| 在对话中发送 | 检查内容 | 脚本 `--scope` |
+| --- | --- | --- |
+| `$producer-doctor` 或 `$producer-doctor all` | 本机和当前项目的全部检查 | `all` |
+| `$producer-doctor workbench` | 基础依赖、工作台、当前项目接入、岗位和技能 | `workbench` |
+| `$producer-doctor art` | 当前项目的美术流程、Blender 和 Tripo 配置 | `art` |
+| `$producer-doctor blender` | Blender 程序、桥接脚本和 MCP 配置 | `blender` |
+| `$producer-doctor tripo` | 本机 Tripo 技能和 MCP 配置 | `tripo` |
 
-| 用户想知道 | `--scope` |
-| --- | --- |
-| 本机还缺什么，或未限定范围 | `all` |
-| 工作台能否使用，当前目录有没有接入，岗位或项目技能缺哪些 | `workbench` |
-| 当前项目是否具备美术工序及本地、云端工具 | `art` |
-| 有没有 Blender，能否找到本地桥接脚本 | `blender` |
-| Tripo 的本机技能和 MCP 连接是否已配置 | `tripo` |
+- 命令后带有 `help` 或 `--help`（如 `$producer-doctor help`、`$producer-doctor --help`）、引用示例或只问用法时，只列相关的可复制对话命令，不执行。只问 Tripo 授权方法时，按下方说明回答。
+- 用户也可以直接用中文提问。只有直接发送 `$producer-doctor`、指定 `all` 或要求检查整个环境时，才检查全部。参数无法识别、互相冲突或多余时，只列可用命令，不做任何检查。
+
+## 离线执行
+
+接入第一款游戏前也可使用。没有所在机器的命令权限时，明确说明无法实测。
 
 在用户当前目录执行本技能附带的 [检查脚本](scripts/check.py)。不要先切换到安装目录或工作台最近打开的游戏。只用受信任的 Python 3.12 x64。Windows PowerShell 示例使用用户级安装位置。若直接从已核实的发行包调用，改用同一技能目录下脚本的绝对路径。
 
 ~~~powershell
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $check = Join-Path $env:USERPROFILE '.agents\skills\producer-doctor\scripts\check.py'
-py -3.12 -I -B -S -X utf8 $check --scope all --json
+py -3.12 -I -B -S -X utf8 $check --scope blender --json
 ~~~
 
-按表替换 `all`。没有 `py` 时用同版 `python.exe` 替换 `py -3.12`。找不到解释器或脚本时，先报告哪个缺失，其余标为未检查。不要下载、安装或改配置。诊断无需打开窗口，不运行游戏或 Blender，不查询账号、联网服务、令牌库或余额，不登记任务或项目记忆。
+示例只查 Blender。按上表选取固定范围值替换 `blender`，不要拼接用户原文。没有 `py` 时用同版 `python.exe` 替换 `py -3.12`。找不到解释器或脚本时，先报告哪个缺失，其余标为未检查。不要下载、安装或改配置。诊断无需打开窗口，不运行游戏或 Blender，不查询账号、联网服务、令牌库或余额，不登记任务或项目记忆。
 
 ## 怎样答复
 
@@ -35,6 +40,10 @@ py -3.12 -I -B -S -X utf8 $check --scope all --json
 
 ## 提前授权 Tripo
 
-本地配置只能说明是否找到连接。离线无法判定账号是否登录、令牌是否过期。只问授权方式时，告诉用户可另发「只连接 Tripo，让我在浏览器里授权，不上传、不生成、不消费」。**诊断到此结束。**
+`$producer-help tripo auth` 或只问授权方法时，只说明步骤，提醒用户在终端执行下列命令会发起联网授权。不要代为运行命令、检查配置、打开浏览器或登录。
 
-收到用户明确的连接请求后，才另按 [Tripo 官方 Codex 说明](https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md#connect-in-codex) 核对服务地址和连接名，让用户在浏览器里完成授权。不在聊天中收取密钥。不要覆盖已有连接。连接账号不授予上传、开工或消费权限。仅需登录时到此停止。
+- 已配置官方连接时，可运行 `codex mcp login tripo`。使用别名时换成实际连接名。
+- 尚未配置且名称可用时，可运行 `codex mcp add tripo --url https://msapi.tripo3d.ai/mcp`。遇到同名但地址不符的配置先核实，不覆盖。
+- 用户在浏览器中完成授权后，新开 Codex 会话。不要在聊天中收取密钥。离线无法确认登录、令牌有效期或余额。
+
+如用户另行明确要求代为连接，再按 [Tripo 官方 Codex 说明](https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md#connect-in-codex) 核对地址和连接名。仅获准登录时，连接账号后就停止。开工、上传、生成或消费需另行授权，使用云端服务前核实允许外发的文件、操作、次数与费用上限。

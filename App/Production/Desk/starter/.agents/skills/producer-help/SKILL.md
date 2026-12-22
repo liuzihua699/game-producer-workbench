@@ -5,9 +5,25 @@ description: 查询当前游戏进度、下一步和制作人指令用法。问�
 
 # 制作人 · 帮助
 
-**先看问题。** 问环境、依赖、安装缺项或提前授权时，按用户级 `$producer-doctor` 办理。若技能列表未刷新，读取 `%USERPROFILE%\.agents\skills\producer-doctor\SKILL.md`。这条路径不需要先接入游戏，不查任务。只问如何授权就讲方法，要求检查才运行对应范围的离线检查。找不到诊断入口时说明缺失，不代为安装、登录或修改文件。
+## 对话用法
 
-**问项目进度、用法，或未补充问题时**，沿用下面的流程。
+| 在对话中发送 | 处理方式 |
+| --- | --- |
+| `$producer-help` | 只读查看当前项目进度和下一步 |
+| `$producer-help doctor` | 同 `$producer-doctor`，离线检查整个环境 |
+| `$producer-help doctor blender` | 同 `$producer-doctor blender`，只查 Blender |
+| `$producer-help tripo auth` | 只说明如何提前授权，不检查、不登录 |
+
+`doctor` 后可指定一个范围，支持 `all`、`workbench`、`art`、`blender`、`tripo`。用户也可以直接用中文提问。
+
+- 命令后带有 `help` 或 `--help`（如 `$producer-help help`、`$producer-help doctor --help`）、引用示例或只问用法时，只列相关的可复制对话命令，不执行。
+- 参数无法识别、互相冲突或多余时，只列可用命令，不查项目，也不检查环境。
+
+## 环境检查与授权说明
+
+问本机环境、依赖、安装缺项或 Tripo 授权时，按用户级 `$producer-doctor` 的对应范围或授权说明处理。只问授权方法时只讲步骤，不运行命令。若技能列表未刷新，读取 `%USERPROFILE%\.agents\skills\producer-doctor\SKILL.md`。无需接入游戏，不查项目任务。找不到诊断入口时说明缺失并停止。不要安装软件、修改文件、连接账号、上传、生成或消费。
+
+## 当前项目
 
 读取当前项目根的 `.agents/skills/producer-workbench/SKILL.md`，先按[制作人工作台](../producer-workbench/SKILL.md)运行已安装入口的 `here`，核对当前登记根目录、稳定 id、代号、显示名和本次目标。无法核实时只解释用法，不读写其他项目。
 

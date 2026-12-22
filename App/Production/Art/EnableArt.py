@@ -14,6 +14,7 @@ from pathlib import Path
 
 APP = Path(__file__).absolute().parents[2]
 DESK = APP / "Production/Desk"
+VERSION = "1.2.1"
 
 
 def check_import(path):
@@ -36,11 +37,10 @@ try:
     from service.projects import checked_path, current, writing
     from service.state import Desk
 except (OSError, ImportError, SyntaxError):
-    sys.exit("缺少 1.2.0 组件，请先核对工作台安装。")
+    sys.exit(f"缺少 {VERSION} 组件，请先核对工作台安装。")
 
-VERSION = "1.2.0"
-# 1.2.0 没有改变美术运行时或备份格式。仍按白名单校验每份旧备份的原件及写入内容。
-BACKUP_VERSIONS = ("1.1.0", VERSION)
+# 这三版的美术运行时和备份格式相同，仍逐项校验原件及写入内容。
+BACKUP_VERSIONS = ("1.1.0", "1.2.0", VERSION)
 BACKUPS = "Work/Desk/art-upgrades"
 CATALOG = "Production/Desk/catalog/roles.json"
 # 1.0.0 (b9454e3) 的 init 直接复制文件，没有项目运行时版本号。
@@ -88,6 +88,11 @@ ORIGINAL = {
 }
 REPLACE = {*SCRIPTS, CATALOG} & ORIGINAL.keys()
 ADDITIONS = {*SCRIPTS, *TEMPLATE} - ORIGINAL.keys()
+# 仅供 kept 区分 1.2.0 原装帮助与用户定制项，两个文件均不参与写入或回滚。
+HELP_120 = {
+    ".agents/skills/producer-help/SKILL.md": "1806da0cb74dd6a51c0d4aa6b81fbf2bc797de84eb6698fd769f289a36957cdd",
+    ".agents/skills/producer-help/agents/openai.yaml": "1253427be4364281424decde6676e14995059845e8f20bebccad177e4dbfdea4",
+}
 
 
 def digest(data):
@@ -142,11 +147,12 @@ def plan(root, project, files):
     conflicts = (REPLACE - old - new) | {name for name in ADDITIONS
                                        if before[name] is not None and before[name] != files[name]}
     require(not conflicts, "项目文件有冲突，未覆盖，" + "、".join(sorted(conflicts)))
-    require(REPLACE in (old, new), "运行时版本混用，需完整的 1.0.0 或 1.1.0 / 1.2.0 原件")
+    require(REPLACE in (old, new), f"运行时版本混用，需完整的 1.0.0 或 {' / '.join(BACKUP_VERSIONS)} 原件")
     changes = {name: (before[name], files[name]) for name in sorted(REPLACE | ADDITIONS)
                if before[name] != files[name]}
     kept = sorted(name for name in ORIGINAL.keys() - REPLACE
-                  if hashes[name] != ORIGINAL[name] and before[name] != files[name])
+                  if hashes[name] != ORIGINAL[name] and before[name] != files[name]
+                  and (name not in HELP_120 or hashes[name] != HELP_120[name]))
     # 即使没有业务记录，也要检查备份位置和岗位的可用性。
     path = local(root, BACKUPS)
     require(not path.exists() or path.is_dir(), "备份位置被文件占用")

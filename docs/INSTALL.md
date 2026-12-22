@@ -104,7 +104,7 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 
 ## 环境检查
 
-安装后可直接问 `$producer-doctor 本机缺什么？`。若技能菜单没有刷新，请开新会话，或让助手直接读 [环境检查技能](../skills/producer-doctor/SKILL.md)。在要检查的目录执行以下命令也可看到中文结果。脚本只用 Python 标准库。
+在 Codex 对话里发送 `$producer-doctor` 检查全部，或发送 `$producer-doctor help` 查看用法。若技能菜单没有刷新，请开新会话，或让助手直接读 [环境检查技能](../skills/producer-doctor/SKILL.md)。在要检查的目录执行以下命令也可看到中文结果。脚本只用 Python 标准库。
 
 ~~~powershell
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -112,12 +112,14 @@ $check = Join-Path $env:USERPROFILE '.agents\skills\producer-doctor\scripts\chec
 py -3.12 -I -B -S -X utf8 $check
 ~~~
 
-| 只想知道 | 在命令末尾加 |
-| --- | --- |
-| 系统、运行时、工作台和当前项目的基础文件、技能与岗位 | `--scope workbench` |
-| 当前项目的美术工序、岗位及工具 | `--scope art` |
-| Blender 文件和全局 MCP 桥接配置 | `--scope blender` |
-| Tripo 技能和全局官方连接配置 | `--scope tripo` |
+| 检查范围 | Codex 对话 | 在上面的 PowerShell 命令末尾加 |
+| --- | --- | --- |
+| 全部 | `$producer-doctor` | 可省略或加 `--scope all` |
+| 工作台和当前项目 | `$producer-doctor workbench` | `--scope workbench` |
+| 项目美术工序和工具 | `$producer-doctor art` | `--scope art` |
+| Blender 程序和桥接配置 | `$producer-doctor blender` | `--scope blender` |
+| Tripo 技能和连接配置 | `$producer-doctor tripo` | `--scope tripo` |
+| 只看用法 | `$producer-doctor help` | `--help` |
 
 省略范围会检查全部。加 `--json` 可读取每项的 `state`、`detail`、`impact`、`next`。退出码 0 和 `ok=true` 只说明本次所检查的必需项没有报错。单独检查可选工具时也要看各项状态。退出码 1 表示基础项缺失或待核实，参数错误为 2。无法启动 Python 时先回到第一步核对解释器。
 

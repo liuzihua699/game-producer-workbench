@@ -36,7 +36,7 @@ class PackageTests(unittest.TestCase):
             file = self.repo / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(name.encode())
-        (self.repo / "VERSION").write_bytes(b"1.2.0\n")
+        (self.repo / "VERSION").write_bytes(b"1.2.1\n")
         shutil.copyfile(ROOT / "install.py", self.repo / "install.py")
 
     def package(self, output, *, exe=None, reject=None):
@@ -101,7 +101,7 @@ class PackageTests(unittest.TestCase):
                 package.extractall(extracted)
                 installer = runpy.run_path(str(ROOT / "install.py"))
                 version, files = installer["release"](extracted)
-                self.assertEqual((version, len(files)), ("1.2.0", 65))
+                self.assertEqual((version, len(files)), ("1.2.1", 65))
                 (extracted / "README.md").write_bytes(b"modified")
                 with self.assertRaises(installer["Problem"]):
                     installer["release"](extracted)
@@ -127,6 +127,8 @@ class PackageTests(unittest.TestCase):
         (self.repo / "VERSION").write_bytes(b"1.1.0\r\n")
         self.package(target, reject="VERSION")
         (self.repo / "VERSION").write_bytes(b"1.2.0\r\n")
+        self.package(target, reject="VERSION")
+        (self.repo / "VERSION").write_bytes(b"1.2.1\r\n")
         script = self.repo / "skills/producer-doctor/scripts/check.py"
         script.unlink()
         self.package(target, reject="缺少")

@@ -107,8 +107,8 @@ def build(exe, output):
                     if (not os.path.samestat(old, info) or info.st_nlink != 1 or len(data) != old.st_size
                             or info.st_size != old.st_size or info.st_mtime_ns != old.st_mtime_ns):
                         raise ValueError(f"读取期间发行文件发生变化：{name}")
-                    if name == "VERSION" and data not in (b"1.2.0", b"1.2.0\n", b"1.2.0\r\n"):
-                        raise ValueError("VERSION 应为 1.2.0")
+                    if name == "VERSION" and data not in (b"1.2.1", b"1.2.1\n", b"1.2.1\r\n"):
+                        raise ValueError("VERSION 应为 1.2.1")
                     add(package, name, data)
                     lines.append(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
                 add(package, MANIFEST, "".join(lines).encode("utf-8"))
