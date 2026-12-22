@@ -1,9 +1,11 @@
 ---
 name: art-tripo
-description: 按需为当前游戏准备或执行 Tripo 分件、生成、贴图、重拓扑、绑定、导出及任务核对。区分离线规划、连接授权、外发许可与费用。仅在用户明确需要云端操作时才连接。
+description: Plan Tripo asset work offline. Use for explicitly authorized Tripo jobs, including generation, texturing, retopology, rigging, export, and job tracking within approved limits.
 ---
 
-# Tripo 按需使用
+# Art Tripo
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。只发入口不授权制作、运行工具、外发或消费。
 
 主会话先按[制作人工作台](../producer-workbench/SKILL.md)核实当前项目，再按[美术制作流程](../art-pipeline/SKILL.md)查任务和授权。子代理只读制作人提供的简报，仅负责被派给自己的部分，不写看板。工具或凭据已存在也不授予外发或消费权限。
 

@@ -70,7 +70,9 @@ class CoreTests(unittest.TestCase):
         first = self.init()
         self.assertIn("保留", first["notice"])
         self.assertEqual(rules.read_text(encoding="utf-8"), "保留现有约定")
-        self.assertEqual(len(list((self.a / ".agents/skills").glob("producer-*/SKILL.md"))), 7)
+        self.assertEqual({p.name for p in (self.a / ".agents/skills").glob("producer-*")},
+                         {f"producer-{name}" for name in ("develop", "discuss", "handoff", "proposal",
+                                                          "prototype", "workbench")})
         self.assertEqual({p.stem for p in (self.a / ".codex/agents").glob("game_*.toml")},
                          {f"game_{name}" for name in ("art", "visual", "design", "story", "audio", "fx",
                                                        "engine", "pipeline", "qa", "release", "model", "techart")})
@@ -83,6 +85,7 @@ class CoreTests(unittest.TestCase):
         for name in ("art.py", "service/artflow.py"):
             self.assertTrue((self.a / "Production/Desk" / name).is_file())
         self.assertFalse((self.a / "Production/Art").exists())
+        self.assertFalse((self.a / "Production/Tools/UpdateSkills.py").exists())
         second = self.init(self.b, "B23456789012", "样例乙")
         self.assertNotEqual(first["id"], second["id"])
         rows = self.studio("list")["projects"]

@@ -88,11 +88,11 @@ public sealed partial class DeskShell
             current?.Archived == true ? "这个项目已归档" :
             current == null && studio.Projects.Length > 0 ? "请选择可用项目" : "暂时无法读取项目资料";
         if (empty)
-            problem = "复制下方指令，在目标游戏目录的 Codex 对话中发给 $game-producer。登记后，项目会自动出现在这里。按 F1 查看接入步骤。";
+            problem = "用法可在 Codex 里问 $producer-ask，按 F1 查看步骤。\n请在目标游戏目录发送下方的 $game-producer 接入指令。";
         else if (current?.Archived == true)
-            problem = "请在与制作人的对话中恢复项目后再查看。";
+            problem = "需要恢复项目时，在游戏目录用 $producer-projects 办理。用法可问 $producer-ask。";
         else if (problem == "")
-            problem = "可从项目栏切换到其他项目，或在对话中请制作人核对项目目录。";
+            problem = "可从项目栏切换到其他项目，或在目标游戏目录用 $producer-ask 核对项目情况。";
 
         var body = Empty(heading, problem, empty ? "grid" : "alert");
         body.MaxWidth = 580;

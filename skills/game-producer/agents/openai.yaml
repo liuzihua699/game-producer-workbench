@@ -1,4 +1,4 @@
 interface:
-  display_name: "游戏制作人"
-  short_description: "接管当前游戏的制作看板，核对项目、讨论需求、分工、跟进与交接。"
-  default_prompt: "$game-producer 先核对当前游戏和最近进展，给我一句下一步建议，先不修改。"
+  display_name: "Game Producer"
+  short_description: "Take over production for the current game"
+  default_prompt: "$game-producer"

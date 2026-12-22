@@ -1,4 +1,4 @@
 interface:
-  display_name: "制作人 · 环境检查"
-  short_description: "检查开发环境。在命令后加 blender 或 tripo 可单独检查对应工具。"
+  display_name: "Producer Doctor"
+  short_description: "Run offline checks for the workbench and art tools"
   default_prompt: "$producer-doctor"

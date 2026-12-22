@@ -1,4 +1,4 @@
 interface:
-  display_name: "美术 · 独立复核"
-  short_description: "按实际显示尺寸独立比较原画、模型与游戏内效果，说明退回位置。"
-  default_prompt: "$art-review 请独立检查指定资产，分清设计稿、预览图和实机证据。"
+  display_name: "Art Review"
+  short_description: "Review artwork and in-game visuals independently"
+  default_prompt: "$art-review"

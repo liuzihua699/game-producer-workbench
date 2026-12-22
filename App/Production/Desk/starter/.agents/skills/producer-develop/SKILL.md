@@ -1,9 +1,11 @@
 ---
 name: producer-develop
-description: 用于“批准正式开发”或 /开发。核对用户当下明确批准的正式实施范围，组织分工、复核与验收。
+description: Organize implementation, assignments, independent review, and acceptance for an explicitly approved scope in the current game.
 ---
 
-# 制作人 · 批准正式开发
+# Producer Develop
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。
 
 读取当前项目根的 `.agents/skills/producer-workbench/SKILL.md`，先按[制作人工作台](../producer-workbench/SKILL.md)运行已安装入口的 `here`，核对当前登记根目录、稳定 id、代号、显示名和本次目标。无法核实时只解释用法，不读写其他项目。
 

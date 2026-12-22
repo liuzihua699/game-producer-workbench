@@ -1,9 +1,11 @@
 ---
 name: art-pipeline
-description: 在当前游戏里规划、登记和跟踪一件美术资产。用于道具、角色、服装、场景分件、Tripo 与 Blender 工序、费用、返修及交接。提问和查进度保持只读，实施按用户批准范围。
+description: Plan and track production of a game art asset, including roles, parts, optional Tripo and Blender work, costs, evidence, revisions, and approval.
 ---
 
-# 美术制作流程
+# Art Pipeline
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。只发入口不授权制作、运行工具、外发或消费。
 
 主会话担任制作人。先读[本项目工作台](../producer-workbench/SKILL.md)，从登记主目录核对身份、已有约定和任务。用户问怎么做时先解释，不运行写命令。岗位只回传结果，由制作人单独登记。没有所需工具或审批时，给出能做的部分和下一步，不能把规划或本地验证当成云端结果。
 

@@ -92,6 +92,7 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 | `%LOCALAPPDATA%\GameProducerWorkbench\App` | 程序、只读运行库与新项目模板 |
 | `%USERPROFILE%\.agents\skills\game-producer` | 游戏制作人总入口 |
 | `%USERPROFILE%\.agents\skills\producer-projects` | 接入、改名、归档和恢复 |
+| `%USERPROFILE%\.agents\skills\producer-ask` | 答疑、进度、风险与用法，接入游戏前也可提问 |
 | `%USERPROFILE%\.agents\skills\producer-doctor` | 离线检查工作台、当前项目和可选美术工具 |
 | 当前用户的桌面 | `游戏制作人工作台.lnk` |
 | `%LOCALAPPDATA%\GameProducerWorkbench` | 安装记录、使用后生成的 `projects.json` 索引和 `appearance.json` 外观偏好 |
@@ -100,11 +101,11 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 
 回到目标游戏根目录开启新会话。用户明确要求接入且给出显示名及唯一代号后，按 [游戏制作人](../skills/game-producer/SKILL.md) 和 [项目管理](../skills/producer-projects/SKILL.md) 操作。代号为 2 至 12 位大写字母或数字，以字母开头，避开 `DIS`、`DEC`、`CHG`、`ITR`、`MEM`。不依赖 Git。
 
-空白接入会建立独立身份、命令、岗位与项目技能，不覆盖已有 `AGENTS.md`。完整旧项目用 `register`，迁址用 `relink`。选择新项目后按 `F5`。只读验证可发 `$game-producer 请核对当前项目和任务，只读。`。如需写入演示，用专门的测试目录，或取得用户对登记内容的确认。每次写入都应拿到编号并在同一项目回读。
+空白接入会建立独立身份、命令、岗位与项目技能，不覆盖已有 `AGENTS.md`。完整旧项目用 `register`，迁址用 `relink`。选择新项目后按 `F5`。只读验证可发 `$producer-ask status`。如需写入演示，用专门的测试目录，或取得用户对登记内容的确认。每次写入都应拿到编号并在同一项目回读。
 
 ## 环境检查
 
-在 Codex 对话里发送 `$producer-doctor` 检查全部，或发送 `$producer-doctor help` 查看用法。若技能菜单没有刷新，请开新会话，或让助手直接读 [环境检查技能](../skills/producer-doctor/SKILL.md)。在要检查的目录执行以下命令也可看到中文结果。脚本只用 Python 标准库。
+在 Codex 中发 `$producer-ask commands` 查看用法，发 `$producer-ask tripo auth` 仅了解登录步骤。需要实际检查时可直接发 `$producer-doctor`。如果菜单还没更新，先确认 `%USERPROFILE%\.agents\skills\producer-ask` 下有 `SKILL.md` 与 `agents\openai.yaml`，在当前目录新开会话，或让助手读取[答疑技能](../skills/producer-ask/SKILL.md)。若已有项目仍显示 Help 或中文标题，请看[旧项目的技能更新](UPGRADE.md#更新已有项目的技能菜单)。下列是[环境检查](../skills/producer-doctor/SKILL.md)使用的离线脚本。
 
 ~~~powershell
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -119,7 +120,7 @@ py -3.12 -I -B -S -X utf8 $check
 | 项目美术工序和工具 | `$producer-doctor art` | `--scope art` |
 | Blender 程序和桥接配置 | `$producer-doctor blender` | `--scope blender` |
 | Tripo 技能和连接配置 | `$producer-doctor tripo` | `--scope tripo` |
-| 只看用法 | `$producer-doctor help` | `--help` |
+| 只看用法 | `$producer-ask commands` | `--help` |
 
 省略范围会检查全部。加 `--json` 可读取每项的 `state`、`detail`、`impact`、`next`。退出码 0 和 `ok=true` 只说明本次所检查的必需项没有报错。单独检查可选工具时也要看各项状态。退出码 1 表示基础项缺失或待核实，参数错误为 2。无法启动 Python 时先回到第一步核对解释器。
 

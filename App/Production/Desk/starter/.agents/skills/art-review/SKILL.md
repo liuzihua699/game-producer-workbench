@@ -1,9 +1,11 @@
 ---
 name: art-review
-description: 独立审查当前游戏的原画、分件、模型、动作和同场实机表现，区分技术通过与美术定稿，指出返工位置。适用于美术复核、退回、证据检查与最终验收。
+description: Independently review game art, asset parts, models, animation, and matched in-game views. Identify rework and distinguish technical acceptance from art approval.
 ---
 
-# 美术复核
+# Art Review
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。只发入口不授权制作、运行工具、外发或消费。
 
 主会话按[制作人工作台](../producer-workbench/SKILL.md)核对本项目和范围，按[美术制作流程](../art-pipeline/SKILL.md)登记。岗位只读本单简报和证据，向制作人回报。先核对作品、版本、阶段和自己的参与记录。做过这份作品的人员只提供自检，另请未参与者独立评审。无法找到独立评审时如实保留待审。
 

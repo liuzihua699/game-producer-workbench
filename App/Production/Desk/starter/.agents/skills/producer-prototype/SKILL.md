@@ -1,9 +1,11 @@
 ---
 name: producer-prototype
-description: 用于“批准小样”或 /小样。核对当下授权，只在明确范围内组织隔离试验和对照验收。
+description: Coordinate an isolated prototype for the current game only with explicit approval of the target and scope. Keep comparable evidence and stop at the agreed boundary.
 ---
 
-# 制作人 · 批准小样
+# Producer Prototype
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。
 
 读取当前项目根的 `.agents/skills/producer-workbench/SKILL.md`，先按[制作人工作台](../producer-workbench/SKILL.md)运行已安装入口的 `here`，核对当前登记根目录、稳定 id、代号、显示名和本次目标。无法核实时只解释用法，不读写其他项目。
 

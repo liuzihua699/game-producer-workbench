@@ -23,11 +23,11 @@ except ImportError:  # 让较早的 Python 也能输出基础依赖提示。
 PRODUCT = "GameProducerWorkbench"
 EXE = "GameProducerWorkbench.exe"
 RECEIPT = ".workbench-install.json"
-GLOBAL_SKILLS = ("game-producer", "producer-projects", "producer-doctor")
+GLOBAL_SKILLS = ("game-producer", "producer-projects", "producer-doctor", "producer-ask")
 ROLE_PREFIX = "game_"
 CORE_ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release")
 ART_ROLES = ("model", "techart")
-CORE_SKILLS = ("producer-develop", "producer-discuss", "producer-handoff", "producer-help",
+CORE_SKILLS = ("producer-develop", "producer-discuss", "producer-handoff",
                "producer-proposal", "producer-prototype", "producer-workbench")
 ART_SKILLS = ("art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
 APP_FILES = ("Production/Desk/studio.py", "Production/Desk/server.py", "Production/Desk/service/projects.py")
@@ -379,7 +379,7 @@ class Diagnosis:
         index = Path(os.getenv("PRODUCER_DESK_REGISTRY", self.home / "projects.json"))
         root = Path.cwd()
         state, detail = project_identity(index, root)
-        advice = ("首次接入可用 $producer-projects，已有项目请回到已登记主目录核实。"
+        advice = ("使用问题可问 $producer-ask。首次接入可用 $producer-projects，已有项目请回到已登记主目录核实。"
                   if state == "unconfigured" else "在已登记主目录复查索引、归档状态和身份文件，保留原件。")
         self.add("project", "当前项目", state, detail, "跳过项目内部检查。", advice)
         groups = [("project_files", "项目文件"), ("project_skills", "项目技能"), ("project_roles", "基础岗位")]

@@ -18,7 +18,7 @@ MANIFEST = "SHA256SUMS.txt"
 STARTER = "App/Production/Desk/starter"
 DESK_MODULES = ("__init__", "artflow", "common", "evidence", "installation", "portfolio", "projects",
                 "registry", "sources", "state")
-PROJECT_SKILLS = ("producer-develop", "producer-discuss", "producer-handoff", "producer-help",
+PROJECT_SKILLS = ("producer-develop", "producer-discuss", "producer-handoff",
                   "producer-proposal", "producer-prototype", "producer-workbench",
                   "art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
 ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release",
@@ -30,7 +30,8 @@ FILES = tuple(sorted((
     "VERSION", "install.py", "README.md", "docs/INSTALL.md",
     "docs/ART.md", "docs/ART-CLI.md", "docs/BLENDER.md", "docs/UPGRADE.md",
     *(f"docs/images/{name}.png" for name in ("board", "flow", "memory", "art")),
-    f"App/{EXE}", "App/Production/Tools/board.py", "App/Production/Desk/server.py",
+    f"App/{EXE}", "App/Production/Tools/board.py", "App/Production/Tools/UpdateSkills.py",
+    "App/Production/Desk/server.py",
     "App/Production/Desk/studio.py", "App/Production/Desk/art.py",
     *(f"App/Production/Art/{name}.py" for name in ("EnableArt", "BlenderBridge", "blender_job", "glb_check")),
     *(f"App/Production/Desk/service/{name}.py" for name in DESK_MODULES),
@@ -39,7 +40,8 @@ FILES = tuple(sorted((
     *(f"{STARTER}/.agents/skills/{skill}/{name}"
       for skill in PROJECT_SKILLS for name in SKILL_FILES),
     *(f"{STARTER}/.codex/agents/game_{role}.toml" for role in ROLES),
-    *(f"skills/{skill}/{name}" for skill in ("game-producer", "producer-projects", "producer-doctor")
+    *(f"skills/{skill}/{name}"
+      for skill in ("game-producer", "producer-projects", "producer-doctor", "producer-ask")
       for name in SKILL_FILES),
     "skills/producer-doctor/scripts/check.py",
 )))
@@ -107,8 +109,8 @@ def build(exe, output):
                     if (not os.path.samestat(old, info) or info.st_nlink != 1 or len(data) != old.st_size
                             or info.st_size != old.st_size or info.st_mtime_ns != old.st_mtime_ns):
                         raise ValueError(f"读取期间发行文件发生变化：{name}")
-                    if name == "VERSION" and data not in (b"1.2.1", b"1.2.1\n", b"1.2.1\r\n"):
-                        raise ValueError("VERSION 应为 1.2.1")
+                    if name == "VERSION" and data not in (b"1.3.0", b"1.3.0\n", b"1.3.0\r\n"):
+                        raise ValueError("VERSION 应为 1.3.0")
                     add(package, name, data)
                     lines.append(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
                 add(package, MANIFEST, "".join(lines).encode("utf-8"))

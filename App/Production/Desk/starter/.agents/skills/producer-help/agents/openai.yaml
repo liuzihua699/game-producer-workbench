@@ -1,4 +1,0 @@
-interface:
-  display_name: "制作人 · 帮助"
-  short_description: "查看项目进度。用 doctor 检查环境，用 tripo auth 查看授权步骤。"
-  default_prompt: "$producer-help"

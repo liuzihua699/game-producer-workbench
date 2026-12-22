@@ -1,9 +1,11 @@
 ---
 name: art-concept
-description: 为当前游戏的角色、服装、道具或场景整理视觉方案、多视图、部件清单和画面验收依据。适用于原画、分件、比例校对、造型返修和三维前期准备。默认不上传素材。
+description: Prepare or revise game concept art for characters, costumes, props, and scenes. Define proportions, reference views, parts, and visual acceptance criteria.
 ---
 
-# 原画与分件
+# Art Concept
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。只发入口不授权制作、运行工具、外发或消费。
 
 主会话先按[制作人工作台](../producer-workbench/SKILL.md)核对本项目身份、范围和任务，按[美术制作流程](../art-pipeline/SKILL.md)登记。子代理只读本单简报，在指定目录交付，向制作人回报。只询问方案时给判断，不启动制作。遵守本项目对原创性、工具和画风的约定。未获外发许可时保持本地。
 

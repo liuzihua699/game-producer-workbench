@@ -32,8 +32,9 @@ from pathlib import Path, PureWindowsPath
 PRODUCT = "GameProducerWorkbench"
 EXE = "GameProducerWorkbench.exe"
 LEGACY_SKILLS = ("game-producer", "producer-projects")
-SKILLS = tuple(sorted((*LEGACY_SKILLS, "producer-doctor")))
-DOCTOR_VERSION = (1, 2, 0)
+DOCTOR_SKILLS = (*LEGACY_SKILLS, "producer-doctor")
+SKILLS = tuple(sorted((*DOCTOR_SKILLS, "producer-ask")))
+ASK_VERSION = (1, 3, 0)
 COMPONENTS = ("App", *("skills/" + name for name in SKILLS))
 SHORTCUT = "游戏制作人工作台.lnk"
 RECEIPT = ".workbench-install.json"
@@ -162,10 +163,9 @@ def managed(name):
     return any(name.startswith(prefix + "/") for prefix in COMPONENTS)
 
 
-def validate_files(files, code, help_text, *, legacy=False):
-    skills = LEGACY_SKILLS if legacy else SKILLS
+def validate_files(files, code, help_text, *, skills=SKILLS):
     required = {f"skills/{skill}/{name}" for skill in skills for name in ("SKILL.md", "agents/openai.yaml")}
-    if not legacy:
+    if "producer-doctor" in skills:
         required.add("skills/producer-doctor/scripts/check.py")
     require(isinstance(files, dict) and "App/" + EXE in files
             and {name for name in files if name.startswith("skills/")} == required
@@ -196,9 +196,9 @@ def release(root):
                 inventory(root, 4, RELEASE_HELP, package=True) == expected,
                 4, "发行包含缺失、多余或遭修改的文件。", RELEASE_HELP)
         version = read_small(root / "VERSION", 4, "找不到发行版本。", RELEASE_HELP).decode("utf-8").strip()
-        require(parse_version(version, 4, RELEASE_HELP) >= DOCTOR_VERSION,
+        require(parse_version(version, 4, RELEASE_HELP) >= ASK_VERSION,
                 4, "发行版本与安装器不匹配。", RELEASE_HELP)
-        files = {name: value for name, value in expected.items() if managed(name)}
+        files = {name: value for name, value in expected.items() if name.startswith(("App/", "skills/"))}
         validate_files(files, 4, RELEASE_HELP)
         return version, files
     except (OSError, UnicodeError) as exc:
@@ -388,7 +388,7 @@ def component_files(files, component):
 
 
 def previous_files(receipt, component):
-    # 1.0.0 和 1.1.0 的安装记录不拥有 producer-doctor，即使同名目录内容完全相同。
+    # 新增技能若未受旧版管理，即使同名目录内容完全相同，也不能接管。
     if receipt:
         return component_files(receipt["files"], component) or None
     return None
@@ -419,9 +419,14 @@ def read_receipt(loc, code, tip):
                  (isinstance(data["shortcut"], str) and DIGEST.fullmatch(data["shortcut"]))),
             code, "同名目录的安装记录不匹配。", tip)
     version = parse_version(data["version"], code, tip)
-    legacy = version in ((1, 0, 0), (1, 1, 0))
-    require(legacy or version >= DOCTOR_VERSION, code, "无法识别旧版安装记录。", tip)
-    validate_files(data["files"], code, tip, legacy=legacy)
+    if version in ((1, 0, 0), (1, 1, 0)):
+        skills = LEGACY_SKILLS
+    elif version in ((1, 2, 0), (1, 2, 1)):
+        skills = DOCTOR_SKILLS
+    else:
+        require(version >= ASK_VERSION, code, "无法识别旧版安装记录。", tip)
+        skills = SKILLS
+    validate_files(data["files"], code, tip, skills=skills)
     return data
 
 

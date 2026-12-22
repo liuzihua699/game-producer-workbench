@@ -1,6 +1,6 @@
-# 从 1.0.0、1.1.0 或 1.2.0 升级到 1.2.1
+# 从 1.0.0、1.1.0、1.2.0 或 1.2.1 升级到 1.3.0
 
-**先升级工作台，再按需选择一款游戏。** 安装器只处理程序、三个全局技能和所选快捷方式。现有游戏保持原样。1.1.0 起新接入的游戏已经包含美术工序。
+**先升级工作台，再按需选择一款游戏。** 安装器只处理程序、四个全局技能和所选快捷方式。现有游戏保持原样。1.1.0 起新接入的游戏已经包含美术工序。
 
 整个升级过程在本机完成，不联网、不登录、不安装 Blender 或云端插件，也不会上传素材、预占积分或创建制作任务。
 
@@ -18,9 +18,36 @@ if ($LASTEXITCODE -ne 0) { throw '程序升级未完成，请先检查安装器�
 py -3.12 -I -B -S -X utf8 .\install.py --verify
 ```
 
-自检返回 `verified` 后，在目标游戏目录发 `$producer-doctor help` 查看短指令。用 `$producer-doctor blender` 只检查 Blender。已有游戏保留原有的 `$producer-help`，本次升级不会改写它或游戏资料。若检测到已有的同名自定义技能，保留原件，核对来源和备份后再处理冲突。
+自检返回 `verified` 后，可在任意目录发 `$producer-ask commands` 查看用法。要检查本机环境，可以发 `$producer-ask blender` 或 `$producer-doctor blender`。全局技能随工作台升级，旧项目中的技能保留原样。安装器若报告同名技能冲突，请先核对来源和备份，保留定制文件。
 
-**只需要环境检查，到这里就完成了。** 下文只适用于需要为旧游戏补齐美术工序的情况。
+## 更新已有项目的技能菜单
+
+新项目已包含英文菜单。旧项目若仍显示 Help 或中文标题，先按上节安装新版，再在需要更新的那一款游戏的登记根目录运行以下只读检查。
+
+```powershell
+$update = Join-Path $env:LOCALAPPDATA 'GameProducerWorkbench\App\Production\Tools\UpdateSkills.py'
+py -3.12 -I -B -S -X utf8 $update --check
+```
+
+核对输出中的 `root`、`project` 和 `changes`。`unchanged` 说明已是新版。`ready` 表示可以更新当前项目。若原版技能有定制、缺失或混用，预检会停止，保留原件。其他自定义技能和 `AGENTS.md` 保持原样。只有原装 `Production/Start.md` 会一同更新，定制说明列在 `kept` 中。没有美术工序的项目不会因此安装美术工具。
+
+用户选定该项目并明确要求更新时，先关闭编辑这些文件的工具，运行下面的命令。核对 `applied`，记下 `backup` 编号，再确认复查为 `unchanged`。备份在项目的 `Work/Desk/skill-upgrades/<编号>/`。
+
+```powershell
+py -3.12 -I -B -S -X utf8 $update --apply
+if ($LASTEXITCODE -ne 0) { throw '更新未完成，请保留现场并核对提示' }
+py -3.12 -I -B -S -X utf8 $update --check
+```
+
+在该项目重新打开会话，搜索 `Producer Ask`。选中时应只填 `$producer-ask`，可以继续用中文提问。旧的独立 Help 入口应已移出技能列表。仅需撤销这次菜单更新时，在同一目录将下列占位文字替换成之前保存的备份编号。
+
+```powershell
+py -3.12 -I -B -S -X utf8 $update --rollback '替换成备份编号'
+```
+
+如果项目曾经从 1.0.0 单独启用美术工序，按操作的相反顺序回退。先还原后做的菜单更新，再回退原美术工序。
+
+如果原来定制的项目约定里还有旧的帮助指令，可用 `$producer-ask` 提问。保留自定义文件，由维护者核实后按需更新引用。下文只适用于需要为旧游戏补齐美术工序的情况。
 
 ## 2. 在选定游戏中预检
 
@@ -41,7 +68,7 @@ py -3.12 -I -B -S -X utf8 $tool --check
 | `add` | 补入缺少的 `Desk/art.py`、`Desk/service/artflow.py`、`game_model`、`game_techart` 及五个 `art-*` 项目技能。标准旧项目共新增 14 个文件。 |
 | `kept` | 已经定制或缺少的旧模板。保留现状，请人工核对需要合并的约定。 |
 
-已有 `AGENTS.md`、`Production/Start.md`、七个制作人技能和十个原岗位的 TOML 均留在原处。美术工序可直接从 `.agents/skills/art-pipeline/SKILL.md` 进入。全局的 `EnableArt.py` 及 Blender 辅助脚本无需复制进游戏。
+已有 `AGENTS.md`、`Production/Start.md`、已有的制作人技能和十个原岗位的 TOML 均留在原处。美术工序可直接从 `.agents/skills/art-pipeline/SKILL.md` 进入。全局的 `EnableArt.py` 及 Blender 辅助脚本无需复制进游戏。
 
 ## 3. 明确应用并回读
 

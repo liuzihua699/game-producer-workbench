@@ -68,7 +68,7 @@ class DoctorTests(unittest.TestCase):
             write(self.dotnet / "shared/Microsoft.WindowsDesktop.App/10.0.1" / name)
         for name in (doctor.EXE, *doctor.APP_FILES, *doctor.BRIDGE_FILES):
             write(self.app / name)
-        write(self.home / doctor.RECEIPT, json.dumps(dict(product=doctor.PRODUCT, schema=1, version="1.2.3",
+        write(self.home / doctor.RECEIPT, json.dumps(dict(product=doctor.PRODUCT, schema=1, version="1.3.0",
                                                          files={"App/" + doctor.EXE: "0" * 64})))
         global_skills = self.profile / ".agents/skills"
         skills(global_skills, doctor.GLOBAL_SKILLS)
@@ -140,10 +140,11 @@ class DoctorTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as stream:
             self.assertEqual(doctor.main([]), 0)
         text = stream.getvalue()
-        self.assertIn("全局技能 3 个技能、1 个检查脚本", text)
+        self.assertIn("全局技能 4 个技能、1 个检查脚本", text)
         self.assertIn("Blender MCP 配置", text)
         self.assertIn("Tripo MCP 配置", text)
         self.assertIn("$producer-projects", text)
+        self.assertIn("$producer-ask", text)
         self.assertIn("已登记主目录", text)
         self.assertFalse(self.index.exists())
 
@@ -151,9 +152,9 @@ class DoctorTests(unittest.TestCase):
             return {row["id"]: row for row in doctor.Diagnosis().run("workbench")["checks"]}
 
         self.register()
-        with patch.object(doctor, "GLOBAL_SKILLS", ("producer-projects", "producer-doctor")):
+        with patch.object(doctor, "GLOBAL_SKILLS", ("producer-projects", "producer-doctor", "producer-ask")):
             report = checks()
-            self.assertEqual(report["global_skills"]["detail"], "2 个技能、1 个检查脚本")
+            self.assertEqual(report["global_skills"]["detail"], "3 个技能、1 个检查脚本")
             self.assertIn("$producer-projects", report["project"]["next"])
         self.register(dict(self.row, archived=True))
         (self.profile / ".agents/skills/producer-projects/SKILL.md").unlink()
@@ -161,6 +162,25 @@ class DoctorTests(unittest.TestCase):
         report = checks()
         self.assertNotIn("$producer-projects", report["project"]["next"])
         self.assertEqual(report["global_skills"]["detail"], "producer-projects、check.py")
+
+    def test_global_ask_required_old_project_help_optional(self):
+        self.install()
+        self.project()
+        self.assertEqual(set(doctor.GLOBAL_SKILLS),
+                         {"game-producer", "producer-projects", "producer-doctor", "producer-ask"})
+        self.assertEqual(len(doctor.CORE_SKILLS), 6)
+        self.assertNotIn("producer-help", doctor.CORE_SKILLS)
+        self.assertNotIn("producer-ask", doctor.CORE_SKILLS)
+        self.assertEqual(self.diagnose("workbench")["project_skills"], "ready")
+        skills(self.root / ".agents/skills", ("producer-help",))
+        self.assertEqual(self.diagnose("workbench")["project_skills"], "ready")
+        for name in ("SKILL.md", "agents/openai.yaml"):
+            path = self.profile / ".agents/skills/producer-ask" / name
+            path.unlink()
+            result = self.diagnose("workbench", ok=False)
+            self.assertEqual(result["global_skills"], "missing")
+            self.assertEqual(result["project_skills"], "ready")
+            write(path)
 
     def test_basic_dependency_and_optional_missing(self):
         self.install()

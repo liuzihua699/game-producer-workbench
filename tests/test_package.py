@@ -36,7 +36,7 @@ class PackageTests(unittest.TestCase):
             file = self.repo / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(name.encode())
-        (self.repo / "VERSION").write_bytes(b"1.2.1\n")
+        (self.repo / "VERSION").write_bytes(b"1.3.0\n")
         shutil.copyfile(ROOT / "install.py", self.repo / "install.py")
 
     def package(self, output, *, exe=None, reject=None):
@@ -55,6 +55,9 @@ class PackageTests(unittest.TestCase):
         for name in ("App/Production/Records/desk.json", "App/Production/Tasks/extra.json",
                      "App/Production/Desk/service/__pycache__/extra.pyc", "skills/extra/SKILL.md",
                      "skills/producer-doctor/scripts/extra.py", "skills/producer-doctor/private.log",
+                     "skills/producer-ask/scripts/check.py", "skills/producer-ask/extra.md",
+                     "App/Production/Desk/starter/.agents/skills/producer-help/SKILL.md",
+                     "App/Production/Desk/starter/.agents/skills/producer-ask/SKILL.md",
                      "tests/extra.py", "projects.json", "App/extra.pdb"):
             extra = self.repo / name
             extra.parent.mkdir(parents=True, exist_ok=True)
@@ -71,10 +74,18 @@ class PackageTests(unittest.TestCase):
                          f"{hashlib.sha256(data).hexdigest()}  {ARCHIVE}\n".encode())
         with zipfile.ZipFile(first / ARCHIVE) as package:
             names = package.namelist()
-            self.assertEqual(len(names), 78)
+            self.assertEqual(len(names), 79)
             self.assertEqual(names, [*sorted(set(self.names)), MANIFEST])
-            self.assertEqual(sum(n.startswith("App/Production/Desk/starter/") for n in names), 39)
-            self.assertEqual(sum(n.startswith("App/Production/") and n.endswith(".py") for n in names), 18)
+            self.assertEqual(sum(n.startswith("App/Production/Desk/starter/") for n in names), 37)
+            self.assertEqual(sum(n.startswith("App/Production/") and n.endswith(".py") for n in names), 19)
+            self.assertIn("App/Production/Tools/UpdateSkills.py", names)
+            project = "App/Production/Desk/starter/.agents/skills/"
+            self.assertEqual({n for n in names if n.startswith(project)},
+                             {f"{project}{skill}/{name}" for skill in
+                              ("producer-develop", "producer-discuss", "producer-handoff", "producer-proposal",
+                               "producer-prototype", "producer-workbench", "art-blender", "art-concept",
+                               "art-pipeline", "art-review", "art-tripo")
+                              for name in ("SKILL.md", "agents/openai.yaml")})
             self.assertEqual({n for n in names if n.startswith("App/Production/Art/")},
                              {f"App/Production/Art/{key}.py" for key in
                               ("BlenderBridge", "EnableArt", "blender_job", "glb_check")})
@@ -82,7 +93,7 @@ class PackageTests(unittest.TestCase):
                              "docs/UPGRADE.md", "docs/images/art.png"} <= set(names))
             self.assertEqual({n for n in names if n.startswith("skills/")},
                              {f"skills/{skill}/{name}"
-                              for skill in ("game-producer", "producer-projects", "producer-doctor")
+                              for skill in ("game-producer", "producer-projects", "producer-doctor", "producer-ask")
                               for name in ("SKILL.md", "agents/openai.yaml")}
                              | {"skills/producer-doctor/scripts/check.py"})
             self.assertEqual(package.read("App/" + EXE), self.exe.read_bytes())
@@ -101,7 +112,7 @@ class PackageTests(unittest.TestCase):
                 package.extractall(extracted)
                 installer = runpy.run_path(str(ROOT / "install.py"))
                 version, files = installer["release"](extracted)
-                self.assertEqual((version, len(files)), ("1.2.1", 65))
+                self.assertEqual((version, len(files)), ("1.3.0", 66))
                 (extracted / "README.md").write_bytes(b"modified")
                 with self.assertRaises(installer["Problem"]):
                     installer["release"](extracted)
@@ -129,11 +140,15 @@ class PackageTests(unittest.TestCase):
         (self.repo / "VERSION").write_bytes(b"1.2.0\r\n")
         self.package(target, reject="VERSION")
         (self.repo / "VERSION").write_bytes(b"1.2.1\r\n")
-        script = self.repo / "skills/producer-doctor/scripts/check.py"
-        script.unlink()
-        self.package(target, reject="缺少")
-        self.assertFalse(target.exists())
-        script.write_bytes(b"restored")
+        self.package(target, reject="VERSION")
+        (self.repo / "VERSION").write_bytes(b"1.3.0\r\n")
+        for name in ("skills/producer-doctor/scripts/check.py", "skills/producer-ask/SKILL.md",
+                     "skills/producer-ask/agents/openai.yaml", "App/Production/Tools/UpdateSkills.py"):
+            script = self.repo / name
+            script.unlink()
+            self.package(target, reject="缺少")
+            self.assertFalse(target.exists())
+            script.write_bytes(b"restored")
         self.package(target)
         archive = (target / ARCHIVE).read_bytes()
         self.package(target, reject="已存在")

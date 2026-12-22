@@ -1,4 +1,4 @@
 interface:
-  display_name: "美术 · 制作流程"
-  short_description: "按一个游戏任务组织美术工序，跟踪分工、证据、费用、退回和定稿。"
-  default_prompt: "$art-pipeline 核对当前游戏和美术任务，告诉我下一步。只读。"
+  display_name: "Art Pipeline"
+  short_description: "Plan art production and track reviews and costs"
+  default_prompt: "$art-pipeline"

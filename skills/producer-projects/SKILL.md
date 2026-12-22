@@ -1,9 +1,11 @@
 ---
 name: producer-projects
-description: 管理本机游戏制作人工作台的项目索引。查看登记、接入新游戏或完整的已有项目、改显示名、归档、恢复及迁址重连。单款游戏的讨论和任务由该游戏的制作人技能处理。
+description: Manage the local game registry in the Windows production workbench. Use for explicit requests to list, register, rename, archive, restore, or relink games.
 ---
 
-# 制作人 · 管理游戏项目
+# Producer Projects
+
+用法、项目现状和其他提问统一交同级 [Producer Ask](../producer-ask/SKILL.md)（`$producer-ask`）只读回答。只发 `$producer-projects` 时介绍可选操作，不查询或变更登记。
 
 只执行用户本次指定的动作。问用法、举例和选择看板上的游戏不授予写权限。已给出明确目标和范围时直接处理，只追问缺失的关键信息。接入只建立项目管理资料。
 
@@ -22,9 +24,9 @@ python -I -B -S -X utf8 $studio --help
 
 ## 查询
 
-- 只问“当前项目是谁”时，在当前目录运行 `python -I -B -S -X utf8 $studio here`。它只匹配未归档项目的登记主目录。不能从上级或同名目录猜测。
+- 核实本次管理目标时，在当前目录运行 `python -I -B -S -X utf8 $studio here`。它只匹配未归档项目的登记主目录。不能从上级或同名目录猜测。
 - 列清单用 `python -I -B -S -X utf8 $studio list`。用 `id` 或 `key` 作为 `$project`，名称只用于识别。
-- 单个项目进度用 `python -I -B -S -X utf8 $studio status --project $project`。仅在用户要求查看全部项目进度时使用不带项目参数的 `status`。区分空项目、已归档和不可用。统计的是任务数量。
+- 目标根目录和 `here` 身份匹配后，回读单个项目进度用 `python -I -B -S -X utf8 $studio status --project $project`。仅在用户要求查看全部项目进度时使用不带项目参数的 `status`。区分空项目、已归档和不可用。统计的是任务数量。
 
 ## 接入
 

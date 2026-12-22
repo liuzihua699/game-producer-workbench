@@ -1,9 +1,11 @@
 ---
 name: producer-doctor
-description: 只读检查 Windows 游戏制作人工作台、当前游戏接入和可选美术工具。用于询问本机缺什么、Blender 能否找到、Tripo 是否配置或如何提前授权。离线诊断不登录、不修复、不生成。
+description: Run an explicitly requested offline check of the Windows workbench, current project setup, Blender, or Tripo configuration. Route questions and invalid input to Producer Ask.
 ---
 
-# 制作人 · 环境检查
+# Producer Doctor
+
+用中文报告实际结果。
 
 ## 选择检查范围
 
@@ -15,8 +17,8 @@ description: 只读检查 Windows 游戏制作人工作台、当前游戏接入�
 | `$producer-doctor blender` | Blender 程序、桥接脚本和 MCP 配置 | `blender` |
 | `$producer-doctor tripo` | 本机 Tripo 技能和 MCP 配置 | `tripo` |
 
-- 命令后带有 `help` 或 `--help`（如 `$producer-doctor help`、`$producer-doctor --help`）、引用示例或只问用法时，只列相关的可复制对话命令，不执行。只问 Tripo 授权方法时，按下方说明回答。
-- 用户也可以直接用中文提问。只有直接发送 `$producer-doctor`、指定 `all` 或要求检查整个环境时，才检查全部。参数无法识别、互相冲突或多余时，只列可用命令，不做任何检查。
+- 只执行明确要求的离线检查。咨询用法、Tripo 授权、引用示例、附带 `help` 或 `--help`，以及未知、冲突或多余的参数，全部交给同级 [Producer Ask](../producer-ask/SKILL.md)（`$producer-ask`）只读答疑，不运行脚本。
+- 仅直接发送 `$producer-doctor`、指定 `all` 或明确要查整个环境时才检查全部。收到 `$producer-ask` 转来的检查请求时，使用已经明确的单个范围。意图不清时不执行。
 
 ## 离线执行
 
@@ -34,16 +36,6 @@ py -3.12 -I -B -S -X utf8 $check --scope blender --json
 
 ## 怎样答复
 
-- 先回答用户要做的事现在能否继续。按 `checks` 的 `state`、`impact` 和 `next` 说明实际缺项与一个可执行的下一步。不要只看 `ok`。可选项不影响其他路径，离线未核验要明确写出。
+- 核实退出码和 JSON。脚本返回 1 仍可能有有效的检查结果。输出为空、无法解析或范围不符时说明未能完成检查。先回答用户要做的事现在能否继续。按 `checks` 的 `state`、`impact` 和 `next` 说明实际缺项与一个可执行的下一步。不要只看 `ok`。可选项不影响其他路径，离线未核验要明确写出。
 - 没有接入的目录仍可检查本机。未登记、归档或身份不符时不要另找项目。文件存在只能说明静态检查结果。不要将其说成运行验证、完整性认证或已登录。
 - 不显示原始配置、个人路径、凭据或其他项目资料。用户只问一个工具时，只答该工具和直接影响。用户要修复时，针对具体缺项另行处理。
-
-## 提前授权 Tripo
-
-`$producer-help tripo auth` 或只问授权方法时，只说明步骤，提醒用户在终端执行下列命令会发起联网授权。不要代为运行命令、检查配置、打开浏览器或登录。
-
-- 已配置官方连接时，可运行 `codex mcp login tripo`。使用别名时换成实际连接名。
-- 尚未配置且名称可用时，可运行 `codex mcp add tripo --url https://msapi.tripo3d.ai/mcp`。遇到同名但地址不符的配置先核实，不覆盖。
-- 用户在浏览器中完成授权后，新开 Codex 会话。不要在聊天中收取密钥。离线无法确认登录、令牌有效期或余额。
-
-如用户另行明确要求代为连接，再按 [Tripo 官方 Codex 说明](https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md#connect-in-codex) 核对地址和连接名。仅获准登录时，连接账号后就停止。开工、上传、生成或消费需另行授权，使用云端服务前核实允许外发的文件、操作、次数与费用上限。

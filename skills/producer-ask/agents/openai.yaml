@@ -1,0 +1,4 @@
+interface:
+  display_name: "Producer Ask"
+  short_description: "Ask about progress, commands, tools, or next steps"
+  default_prompt: "$producer-ask"

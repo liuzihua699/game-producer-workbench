@@ -11,7 +11,7 @@ from .projects import (PROFILE, checked_path, identity, index_lock, lookup, read
 from .sources import TASK_DIR
 from .state import Desk
 
-SKILLS = ("producer-develop", "producer-discuss", "producer-handoff", "producer-help",
+SKILLS = ("producer-develop", "producer-discuss", "producer-handoff",
           "producer-proposal", "producer-prototype", "producer-workbench",
           "art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
 ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release",

@@ -1,9 +1,11 @@
 ---
 name: art-blender
-description: 在当前登记的游戏内用本机 Blender 检查已授权 GLB，整理合装、拓扑、法线、UV、材质、骨骼和多视角出图。适用于本地复核、技术美术制作及交接，不要求 Tripo 或其他云端账户。
+description: Inspect approved GLB copies in local Blender for the current game. Check assembly, mesh, UVs, materials, and rigging, and prepare review renders and handoffs offline.
 ---
 
-# Blender 技术美术
+# Art Blender
+
+只问用法、现状或其他问题时，由用户级 `$producer-ask` 用中文只读回答，不执行下列操作。只发入口不授权制作、运行工具、外发或消费。
 
 主会话先按[制作人工作台](../producer-workbench/SKILL.md)核对本项目身份与批准范围，再按[美术制作流程](../art-pipeline/SKILL.md)派单。岗位只读本次简报，向制作人回报。使用可信的本地安装和获准的素材副本，遵守项目的建模与制作限制。仅问流程时不启动程序。没有本机工具时说明缺项，不改用云端。
 
