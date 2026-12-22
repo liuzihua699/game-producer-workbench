@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>GameProducerWorkbench</RootNamespace>
+    <AssemblyName>GameProducerWorkbench</AssemblyName>
+    <Product>制作人工作台</Product>
+    <Title>制作人工作台</Title>
+    <Company>GameProducerWorkbench</Company>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
+    <PathMap>$(MSBuildProjectDirectory)=/_/src</PathMap>
+    <NuGetAudit>false</NuGetAudit>
+    <!-- 此本机应用不裁剪。不为单文件分析器下载 ILLink 包。 -->
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <ApplicationIcon>Shell/App.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Shell/App.ico" />
+    <EmbeddedResource Include="Host/reader.py" LogicalName="GameProducerWorkbench.reader.py" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 整理成版本提案"
+  short_description: "把讨论整理成待确认的版本草案，写清目标、取舍和验收条件。"
+  default_prompt: "$producer-proposal 把这次讨论整理成版本提案，留给我确认。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 帮助"
+  short_description: "查看当前进度，推荐一个下一步，再看看六个入口分别怎么用。"
+  default_prompt: "$producer-help 请告诉我现在最值得做哪一步，以及六个入口怎么用。"

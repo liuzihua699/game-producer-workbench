@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人工作台"
+  short_description: "记录讨论、决定、分工和变更，按编号追溯版本证据与岗位记忆。"
+  default_prompt: "请用 $producer-workbench 整理本轮讨论、决定和未定事项，告诉我相关编号。"

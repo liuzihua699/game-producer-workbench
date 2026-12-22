@@ -1,0 +1,133 @@
+"""发行清单、重复构建、安装器兼容性和拒绝覆盖的离线测试。"""
+
+import hashlib
+import os
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools/package.py"
+ARCHIVE = "GameProducerWorkbench-win-x64.zip"
+EXE = "GameProducerWorkbench.exe"
+MANIFEST = "SHA256SUMS.txt"
+
+
+class PackageTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="打包 回归 ")
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name).resolve()
+        self.repo = self.home / "源目录"
+        self.script = self.repo / "tools/package.py"
+        self.script.parent.mkdir(parents=True)
+        shutil.copyfile(SCRIPT, self.script)
+        self.exe = self.home / "编译 结果" / EXE
+        self.exe.parent.mkdir()
+        self.exe.write_bytes(b"build fixture")
+        self.names = runpy.run_path(str(self.script))["FILES"]
+        for name in self.names:
+            file = self.repo / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(name.encode())
+        (self.repo / "VERSION").write_bytes(b"1.0.0\n")
+        shutil.copyfile(ROOT / "install.py", self.repo / "install.py")
+
+    def package(self, output, *, exe=None, reject=None):
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", "-S", "-X", "utf8", self.script,
+             "--exe", exe or self.exe, "--output", output],
+            cwd=self.home, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertNotIn("Traceback", result.stderr)
+        if reject is None:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        else:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(reject, result.stderr)
+
+    def test_exact_contents_and_reproducibility(self):
+        for name in ("App/Production/Records/desk.json", "App/Production/Tasks/extra.json",
+                     "App/Production/Desk/service/__pycache__/extra.pyc", "skills/extra/SKILL.md",
+                     "tests/extra.py", "projects.json", "App/extra.pdb"):
+            extra = self.repo / name
+            extra.parent.mkdir(parents=True, exist_ok=True)
+            extra.write_bytes(b"unlisted")
+        first, second = self.home / "首次", self.home / "第二次"
+        self.package(first)
+        os.utime(self.exe, (1, 1))
+        os.utime(self.repo / "README.md", (1, 1))
+        self.package(second)
+        data = (first / ARCHIVE).read_bytes()
+        self.assertEqual(data, (second / ARCHIVE).read_bytes())
+        self.assertEqual({f.name for f in first.iterdir()}, {ARCHIVE, ARCHIVE + ".sha256"})
+        self.assertEqual((first / (ARCHIVE + ".sha256")).read_bytes(),
+                         f"{hashlib.sha256(data).hexdigest()}  {ARCHIVE}\n".encode())
+        with zipfile.ZipFile(first / ARCHIVE) as package:
+            names = package.namelist()
+            self.assertEqual(len(names), 52)
+            self.assertEqual(names, [*sorted(set(self.names)), MANIFEST])
+            self.assertEqual(sum(n.startswith("App/Production/Desk/starter/") for n in names), 27)
+            self.assertEqual(sum(n.startswith("App/Production/") and n.endswith(".py") for n in names), 12)
+            self.assertEqual(sum(n.startswith("skills/") for n in names), 4)
+            self.assertEqual(package.read("App/" + EXE), self.exe.read_bytes())
+            self.assertFalse(package.comment)
+            for entry in package.infolist():
+                self.assertEqual(entry.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertFalse(entry.extra or entry.comment or entry.create_system)
+                self.assertFalse(entry.external_attr >> 16)
+                self.assertNotIn("\\", entry.filename)
+                self.assertNotIn("..", entry.filename.split("/"))
+            expected = b"".join(f"{hashlib.sha256(package.read(n)).hexdigest()}  {n}\n".encode()
+                                for n in names if n != MANIFEST)
+            self.assertEqual(package.read(MANIFEST), expected)
+            if sys.platform == "win32":
+                extracted = self.home / "解压"
+                package.extractall(extracted)
+                installer = runpy.run_path(str(ROOT / "install.py"))
+                version, files = installer["release"](extracted)
+                self.assertEqual((version, len(files)), ("1.0.0", 44))
+                (extracted / "README.md").write_bytes(b"modified")
+                with self.assertRaises(installer["Problem"]):
+                    installer["release"](extracted)
+
+    def test_reject_unsafe_or_incomplete_build_and_recover(self):
+        target = self.home / "新发行"
+        self.package(target, exe=Path(EXE), reject="绝对路径")
+        self.package(Path("output"), reject="绝对路径")
+        self.package(self.home / ".." / "output", reject="绝对路径")
+        self.exe.write_bytes(b"")
+        self.package(target, reject="非空")
+        self.exe.write_bytes(b"restored")
+        image = self.repo / "docs/images/flow.png"
+        image.unlink()
+        self.package(target, reject="缺少")
+        self.assertFalse(target.exists())
+        image.write_bytes(b"image")
+        (self.repo / "VERSION").write_bytes(b"invalid")
+        self.package(target, reject="VERSION")
+        self.assertFalse(target.exists())
+        (self.repo / "VERSION").write_bytes(b"1.0.0\r\n")
+        self.package(target)
+        archive = (target / ARCHIVE).read_bytes()
+        self.package(target, reject="已存在")
+        self.assertEqual((target / ARCHIVE).read_bytes(), archive)
+
+    def test_refuse_hard_link_in_allowlist(self):
+        path = self.repo / "README.md"
+        try:
+            os.link(path, self.home / "other.md")
+        except OSError as error:
+            self.skipTest(f"当前文件系统不支持硬链接，{error}")
+        target = self.home / "发行"
+        self.package(target, reject="硬链接")
+        self.assertFalse(target.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

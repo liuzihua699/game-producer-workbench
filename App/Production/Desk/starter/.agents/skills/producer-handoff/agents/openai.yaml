@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 准备版本交接"
+  short_description: "核实本轮版本、任务和证据，整理岗位记忆、未测内容与风险。"
+  default_prompt: "$producer-handoff 准备版本交接，列清结果、证据、风险和下一项待决事项。"

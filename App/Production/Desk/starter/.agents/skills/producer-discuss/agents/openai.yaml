@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 我们讨论一下"
+  short_description: "先听制作人的判断和备选方案，记下取舍与待定问题，暂不开工。"
+  default_prompt: "$producer-discuss 我们讨论一下，先说说你的判断和理由。"

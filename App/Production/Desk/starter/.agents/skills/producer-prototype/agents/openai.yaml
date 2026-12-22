@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 批准小样"
+  short_description: "指定这次只试什么，保留原版，拿同场景对照判断是否值得继续。"
+  default_prompt: "$producer-prototype 请按我这次写明的范围安排小样。"

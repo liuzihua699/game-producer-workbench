@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 批准正式开发"
+  short_description: "写明本次批准的开发范围，由制作人安排分工、独立复核和验收。"
+  default_prompt: "$producer-develop 请按我这次写明的范围安排正式开发。"

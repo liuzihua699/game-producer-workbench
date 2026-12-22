@@ -1,0 +1,4 @@
+# Keep release inputs byte-identical on Windows as well as other checkouts.
+* text=auto eol=lf
+*.png binary
+*.ico binary

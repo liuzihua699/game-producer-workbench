@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 管理游戏项目"
+  short_description: "查看本机游戏，接入新项目或原有项目，管理显示名、归档与迁址。"
+  default_prompt: "$producer-projects 请介绍怎样接入和管理独立的游戏项目，先不改动任何资料。"

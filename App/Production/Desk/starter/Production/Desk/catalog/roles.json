@@ -1,0 +1,178 @@
+[
+  {
+    "id": "producer",
+    "name": "制作人",
+    "group": "统筹",
+    "mission": "明确玩家目标与本轮边界，协调分工、决定、复核及交接。",
+    "deliverables": "范围与不做项、人员、证据和采纳结论。",
+    "review": "创意总监决定重大取舍、定稿与发布。本人参与制作时另找独立复核。",
+    "reads": [
+      "Production/Start.md",
+      ".agents/skills/producer-workbench/SKILL.md"
+    ],
+    "aliases": [
+      "制作人",
+      "游戏制作人"
+    ]
+  },
+  {
+    "id": "game_design",
+    "name": "游戏策划",
+    "group": "设计",
+    "mission": "分析玩家选择、玩法规则、节奏和成长，明确调整目的。",
+    "deliverables": "候选规则、可复现的正反例和验收条件。",
+    "review": "程序核对实现成本，质量评审验证玩家路径。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "游戏策划",
+      "玩法策划",
+      "关卡策划"
+    ]
+  },
+  {
+    "id": "game_story",
+    "name": "叙事编辑",
+    "group": "设计",
+    "mission": "维护故事事实、人物动机、文本、触发条件与选择后果。",
+    "deliverables": "文本差异、分支表、触发条件和剧透说明。",
+    "review": "策划复查条件，质量评审核对实际顺序与遗漏。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "叙事编辑",
+      "编剧",
+      "叙事设计"
+    ]
+  },
+  {
+    "id": "game_art",
+    "name": "美术总监",
+    "group": "视觉",
+    "mission": "依据本项目创意方向，独立评审画面、辨识度与风格一致性。",
+    "deliverables": "同条件对照、观察依据、优先问题与修改建议。",
+    "review": "未参与被评作品的制作，重大方向和定稿由创意总监决定。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "美术总监",
+      "独立美术评审",
+      "美术评审"
+    ]
+  },
+  {
+    "id": "game_visual",
+    "name": "原画与界面",
+    "group": "视觉",
+    "mission": "设计角色、场景与界面，兼顾构图、层级、可读性与操作。",
+    "deliverables": "可编辑原稿、布局标注、同条件改前改后对照。",
+    "review": "独立美术评审看画面，质量评审查可操作性。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "原画与界面",
+      "原画",
+      "界面设计"
+    ]
+  },
+  {
+    "id": "game_fx",
+    "name": "动效设计",
+    "group": "视觉",
+    "mission": "设计动作时序、转场及交互反馈，检查关键信息与可操作性。",
+    "deliverables": "触发及结束时刻、原速对照和关键帧。",
+    "review": "美术评审查辨识度，质量评审核对操作与实际生效时刻。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "动效设计",
+      "特效设计",
+      "动效"
+    ]
+  },
+  {
+    "id": "game_audio",
+    "name": "作曲与声音",
+    "group": "声音",
+    "mission": "设计音乐、音效、触发与混音，核对声音来源。",
+    "deliverables": "可听样本、来源、时序和播放条件。",
+    "review": "独立复听并核对实际设备、循环和触发。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "作曲与声音",
+      "声音设计",
+      "音乐与音效"
+    ]
+  },
+  {
+    "id": "game_engine",
+    "name": "主程序",
+    "group": "工程",
+    "mission": "负责游戏逻辑、交互、数据兼容、构建与技术集成。",
+    "deliverables": "实现差异、复现步骤、兼容性检查与回退方法。",
+    "review": "质量评审独立验证关键路径，制作人核对集成范围。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "主程序",
+      "游戏程序",
+      "客户端程序"
+    ]
+  },
+  {
+    "id": "game_pipeline",
+    "name": "制作工具",
+    "group": "工程",
+    "mission": "维护本地制作、导入、校验、重建及测试工具。",
+    "deliverables": "运行入口、输入输出边界、正常与失败用例和恢复步骤。",
+    "review": "未参与实现的人员用隔离数据独立重现。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "制作工具",
+      "制作工具工程师",
+      "工具工程师"
+    ]
+  },
+  {
+    "id": "game_qa",
+    "name": "质量评审",
+    "group": "验收",
+    "mission": "从玩家视角独立验证操作、结果、异常及回归。",
+    "deliverables": "环境、最小复现、预期与实际、严重度及复测范围。",
+    "review": "不验收自己完成的实现，复测时保留初验记录。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "质量评审",
+      "独立质量评审",
+      "体验测试"
+    ]
+  },
+  {
+    "id": "game_release",
+    "name": "发行与媒体",
+    "group": "发行",
+    "mission": "核对版本、媒体、来源、发布材料及公开边界。",
+    "deliverables": "本地交付清单、版本对照、缺口和授权事项。",
+    "review": "制作人复核交付范围，对外动作须由创意总监明确批准。",
+    "reads": [
+      "Production/Start.md"
+    ],
+    "aliases": [
+      "发行与媒体",
+      "媒体制作",
+      "发行"
+    ]
+  }
+]
