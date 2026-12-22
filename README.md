@@ -12,11 +12,21 @@
 请阅读 https://github.com/liuzihua699/game-producer-workbench 的 README 和 docs/INSTALL.md，帮当前 Windows 用户安装游戏制作人工作台、配套 Skill 和桌面快捷方式。从官方仓库最新正式 Release 下载 Windows ZIP 与配套 SHA256，先核验，再预检、安装、自检。缺依赖、发现已有同名文件或需要升级时先说明情况，不覆盖。暂不接入游戏。完成后告诉我验证结果和第一条使用指令。
 ```
 
-需要 Windows x64、Python 3.12 x64 和 .NET 10 Desktop Runtime x64。安装包包含程序和技能，安装器使用 Python 标准库。无需游戏引擎、Git、编译器或额外的后台服务。**安装和日常使用无需 Tripo 账号。** 使用本地审图时再准备 Blender。只有你明确要用 Tripo 时，助手才会检查该次连接与授权。
+需要 Windows x64、Python 3.12 x64 和 .NET 10 Desktop Runtime x64。安装包包含程序和技能，安装器使用 Python 标准库。无需游戏引擎、Git、编译器或额外的后台服务。**安装和日常使用无需 Tripo 账号。** 使用本地审图时再准备 Blender。需要时可离线检查 Tripo 配置。连接账号、上传素材、提交付费操作分别由你决定。
 
 ![看板上方按时间排列五轮开发，下方连到任务、讨论、成果和团队。左侧可在四款游戏间切换。](docs/images/board.png)
 
 *截图均为 Windows 客户端实拍，使用虚构项目。新安装会从空看板开始。*
+
+## 先看看这台电脑缺什么
+
+对话里发 `$producer-doctor`，也可以说「检查一下本机环境，哪些现在能用？」。还没接入游戏也能查。要检查某款游戏，请在它的主目录打开会话。
+
+- `$producer-doctor 只检查 Blender` 会找本机程序和桥接脚本，不启动 Blender。
+- `$producer-doctor 只检查 Tripo` 会区分本机技能和 MCP 连接。离线检查无法判断登录是否有效。
+- 在新接入的游戏里也可以问 `$producer-help 美术流程缺什么工具？`。已有游戏保留原技能，升级工作台后直接发 `$producer-doctor` 即可。
+
+检查不会安装软件、改项目、启动登录、上传或生成。Windows 工作台按 F1，在「制作人指令」中可复制指令。[诊断范围与排查](docs/INSTALL.md#环境检查) · [如何提前授权](docs/ART.md#提前连接-tripo)
 
 ## 接入第一款游戏
 

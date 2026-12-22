@@ -1,0 +1,4 @@
+interface:
+  display_name: "制作人 · 环境检查"
+  short_description: "只读检查工作台、当前项目、Blender 和 Tripo 缺少什么"
+  default_prompt: "用 $producer-doctor 检查我的开发环境，告诉我缺什么，哪些现在可以照常用。"

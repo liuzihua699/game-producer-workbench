@@ -36,9 +36,11 @@ try:
     from service.projects import checked_path, current, writing
     from service.state import Desk
 except (OSError, ImportError, SyntaxError):
-    sys.exit("缺少 1.1.0 组件，请先核对工作台安装。")
+    sys.exit("缺少 1.2.0 组件，请先核对工作台安装。")
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+# 1.2.0 没有改变美术运行时或备份格式。仍按白名单校验每份旧备份的原件及写入内容。
+BACKUP_VERSIONS = ("1.1.0", VERSION)
 BACKUPS = "Work/Desk/art-upgrades"
 CATALOG = "Production/Desk/catalog/roles.json"
 # 1.0.0 (b9454e3) 的 init 直接复制文件，没有项目运行时版本号。
@@ -109,7 +111,7 @@ def source():
         info = read_json(receipt)
         require(isinstance(info, dict) and info.get("product") == "GameProducerWorkbench"
                 and info.get("schema") == 1 and info.get("version") == VERSION
-                and isinstance(info.get("files"), dict), "工作台安装记录或版本不符，请先核验 1.1.0")
+                and isinstance(info.get("files"), dict), f"工作台安装记录或版本不符，请先核验 {VERSION}")
         require(info["files"].get("App/Production/Art/EnableArt.py") == digest(Path(__file__).read_bytes()),
                 "升级工具与安装记录不符")
         for name, data in files.items():
@@ -117,7 +119,7 @@ def source():
             require(info["files"].get(prefix + name) == digest(data), f"安装文件校验失败，{name}")
     else:
         require((read(APP.parent, "VERSION") or b"").strip() == VERSION.encode(),
-                "需要 1.1.0 的完整安装或发行源码")
+                f"需要 {VERSION} 的完整安装或发行源码")
     return files
 
 
@@ -140,7 +142,7 @@ def plan(root, project, files):
     conflicts = (REPLACE - old - new) | {name for name in ADDITIONS
                                        if before[name] is not None and before[name] != files[name]}
     require(not conflicts, "项目文件有冲突，未覆盖，" + "、".join(sorted(conflicts)))
-    require(REPLACE in (old, new), "运行时版本混用，需完整的 1.0.0 或 1.1.0 原件")
+    require(REPLACE in (old, new), "运行时版本混用，需完整的 1.0.0 或 1.1.0 / 1.2.0 原件")
     changes = {name: (before[name], files[name]) for name in sorted(REPLACE | ADDITIONS)
                if before[name] != files[name]}
     kept = sorted(name for name in ORIGINAL.keys() - REPLACE
@@ -231,7 +233,7 @@ def restore_plan(root, project, files, key):
     require(raw and digest(raw)[:32] == key and read(folder, "complete") == b"ok\n",
             "缺少完整备份或清单校验失败")
     record = decode(raw)
-    require(isinstance(record, dict) and record.get("schema") == 1 and record.get("version") == VERSION
+    require(isinstance(record, dict) and record.get("schema") == 1 and record.get("version") in BACKUP_VERSIONS
             and record.get("project") == project.id and isinstance(record.get("changes"), dict),
             "备份与当前项目或版本不符")
     marker = read(folder, "rolled-back")
@@ -261,7 +263,7 @@ def run(args):
         restore = restore_plan(root, project, files, args.rollback)
         if restore is None:
             return dict(result, state="unchanged", backup=args.rollback)
-        require(not changes, "当前项目不是完整的 1.1.0，拒绝回滚")
+        require(not changes, "当前项目的美术工序不完整，拒绝回滚")
     elif not args.apply or not changes:
         return dict(result, state="ready" if changes else "unchanged")
     with writing(root) as locked, writer(root):

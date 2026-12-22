@@ -92,6 +92,7 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 | `%LOCALAPPDATA%\GameProducerWorkbench\App` | 程序、只读运行库与新项目模板 |
 | `%USERPROFILE%\.agents\skills\game-producer` | 游戏制作人总入口 |
 | `%USERPROFILE%\.agents\skills\producer-projects` | 接入、改名、归档和恢复 |
+| `%USERPROFILE%\.agents\skills\producer-doctor` | 离线检查工作台、当前项目和可选美术工具 |
 | 当前用户的桌面 | `游戏制作人工作台.lnk` |
 | `%LOCALAPPDATA%\GameProducerWorkbench` | 安装记录、使用后生成的 `projects.json` 索引和 `appearance.json` 外观偏好 |
 
@@ -100,6 +101,30 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 回到目标游戏根目录开启新会话。用户明确要求接入且给出显示名及唯一代号后，按 [游戏制作人](../skills/game-producer/SKILL.md) 和 [项目管理](../skills/producer-projects/SKILL.md) 操作。代号为 2 至 12 位大写字母或数字，以字母开头，避开 `DIS`、`DEC`、`CHG`、`ITR`、`MEM`。不依赖 Git。
 
 空白接入会建立独立身份、命令、岗位与项目技能，不覆盖已有 `AGENTS.md`。完整旧项目用 `register`，迁址用 `relink`。选择新项目后按 `F5`。只读验证可发 `$game-producer 请核对当前项目和任务，只读。`。如需写入演示，用专门的测试目录，或取得用户对登记内容的确认。每次写入都应拿到编号并在同一项目回读。
+
+## 环境检查
+
+安装后可直接问 `$producer-doctor 本机缺什么？`。若技能菜单没有刷新，请开新会话，或让助手直接读 [环境检查技能](../skills/producer-doctor/SKILL.md)。在要检查的目录执行以下命令也可看到中文结果。脚本只用 Python 标准库。
+
+~~~powershell
+$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$check = Join-Path $env:USERPROFILE '.agents\skills\producer-doctor\scripts\check.py'
+py -3.12 -I -B -S -X utf8 $check
+~~~
+
+| 只想知道 | 在命令末尾加 |
+| --- | --- |
+| 系统、运行时、工作台和当前项目的基础文件、技能与岗位 | `--scope workbench` |
+| 当前项目的美术工序、岗位及工具 | `--scope art` |
+| Blender 文件和全局 MCP 桥接配置 | `--scope blender` |
+| Tripo 技能和全局官方连接配置 | `--scope tripo` |
+
+省略范围会检查全部。加 `--json` 可读取每项的 `state`、`detail`、`impact`、`next`。退出码 0 和 `ok=true` 只说明本次所检查的必需项没有报错。单独检查可选工具时也要看各项状态。退出码 1 表示基础项缺失或待核实，参数错误为 2。无法启动 Python 时先回到第一步核对解释器。
+
+- **在游戏目录之外**　可以查本机。只有当前目录与登记身份一致且没有归档，才查项目内文件。缺少旧版美术工序时可按[升级说明](UPGRADE.md)处理。
+- **未找到 Blender**　确认便携版的实际位置。检查只覆盖常用目录和全局桥接配置。本地程序和桥接配置分别报告，命令行审图不要求 MCP。
+- **Tripo 待核实**　插件文件、MCP 连接和账号授权是三件事。仅找到缓存不会证明插件已启用。全局配置以 `CODEX_HOME` 或用户目录下的 `.codex` 为准。其他客户端或工作区单独设置的连接可能未覆盖。[按需连接](ART.md#提前连接-tripo)。
+- **文件已找到**　这里只做静态诊断，不执行目标程序、不测试账号、不验证安装包哈希。完整的受管文件和快捷方式核验请使用对应版本的 `install.py --verify`。
 
 ## 常见情况
 
@@ -118,14 +143,19 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 
 给预检、安装和自检命令都加 `--sandbox-root <全新本地绝对目录>`，例如 `--sandbox-root $testRoot`。安装器将使用该目录下的 `LocalAppData`、`UserProfile` 和 `Desktop`。试装根与解压目录必须分开，不能预先创建空的试装根。
 
-**试装参数只约束安装器。** 若还要在隔离环境启动程序或登记测试游戏，使用单独测试进程，仅在该进程中设置以下变量。不要直接从真实桌面双击沙盒里的快捷方式。
+**试装参数只约束安装器。** 若还要在隔离环境运行诊断、启动程序或登记测试游戏，使用单独测试进程，仅在该进程中设置以下变量。不要直接从真实桌面双击沙盒里的快捷方式。
 
 ```powershell
 $env:LOCALAPPDATA = Join-Path $testRoot 'LocalAppData'
 $env:USERPROFILE = Join-Path $testRoot 'UserProfile'
+$env:HOME = $env:USERPROFILE
+$env:APPDATA = Join-Path $testRoot 'AppData'
+$env:CODEX_HOME = Join-Path $env:USERPROFILE '.codex'
 $homeDir = Join-Path $env:LOCALAPPDATA 'GameProducerWorkbench'
 $env:PRODUCER_DESK_REGISTRY = Join-Path $homeDir 'projects.json'
 $env:PRODUCER_DESK_PREFS = Join-Path $homeDir 'appearance.json'
 ```
+
+从该进程运行 `$env:USERPROFILE\.agents\skills\producer-doctor\scripts\check.py` 可以验证试装。请显式隔离 `CODEX_HOME`，否则可能读取原用户的全局 MCP 配置。试装仍使用本机的 Python、系统运行时和系统常用的程序目录。
 
 从该进程调用 `$homeDir\App\GameProducerWorkbench.exe` 或 `$homeDir\App\Production\Desk\studio.py`。测试结束关闭测试进程。不要把测试变量设置为用户或系统的永久环境变量。

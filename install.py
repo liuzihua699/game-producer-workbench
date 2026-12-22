@@ -31,7 +31,9 @@ from pathlib import Path, PureWindowsPath
 
 PRODUCT = "GameProducerWorkbench"
 EXE = "GameProducerWorkbench.exe"
-SKILLS = ("game-producer", "producer-projects")
+LEGACY_SKILLS = ("game-producer", "producer-projects")
+SKILLS = tuple(sorted((*LEGACY_SKILLS, "producer-doctor")))
+DOCTOR_VERSION = (1, 2, 0)
 COMPONENTS = ("App", *("skills/" + name for name in SKILLS))
 SHORTCUT = "游戏制作人工作台.lnk"
 RECEIPT = ".workbench-install.json"
@@ -160,11 +162,13 @@ def managed(name):
     return any(name.startswith(prefix + "/") for prefix in COMPONENTS)
 
 
-def validate_files(files, code, help_text):
-    required = {"App/" + EXE}
-    for skill in SKILLS:
-        required.update(("skills/" + skill + "/SKILL.md", "skills/" + skill + "/agents/openai.yaml"))
-    require(isinstance(files, dict) and required <= files.keys()
+def validate_files(files, code, help_text, *, legacy=False):
+    skills = LEGACY_SKILLS if legacy else SKILLS
+    required = {f"skills/{skill}/{name}" for skill in skills for name in ("SKILL.md", "agents/openai.yaml")}
+    if not legacy:
+        required.add("skills/producer-doctor/scripts/check.py")
+    require(isinstance(files, dict) and "App/" + EXE in files
+            and {name for name in files if name.startswith("skills/")} == required
             and any(name.startswith("App/Production/Desk/") and name.endswith(".py") for name in files)
             and all(valid_relative(name) and managed(name) and isinstance(value, str)
                     and DIGEST.fullmatch(value) for name, value in files.items())
@@ -192,7 +196,8 @@ def release(root):
                 inventory(root, 4, RELEASE_HELP, package=True) == expected,
                 4, "发行包含缺失、多余或遭修改的文件。", RELEASE_HELP)
         version = read_small(root / "VERSION", 4, "找不到发行版本。", RELEASE_HELP).decode("utf-8").strip()
-        parse_version(version, 4, RELEASE_HELP)
+        require(parse_version(version, 4, RELEASE_HELP) >= DOCTOR_VERSION,
+                4, "发行版本与安装器不匹配。", RELEASE_HELP)
         files = {name: value for name, value in expected.items() if managed(name)}
         validate_files(files, 4, RELEASE_HELP)
         return version, files
@@ -382,25 +387,41 @@ def component_files(files, component):
     return {name[len(prefix):]: value for name, value in files.items() if name.startswith(prefix)}
 
 
+def previous_files(receipt, component):
+    # 1.0.0 和 1.1.0 的安装记录不拥有 producer-doctor，即使同名目录内容完全相同。
+    if receipt:
+        return component_files(receipt["files"], component) or None
+    return None
+
+
 def receipt_for(loc, version, files, shortcut):
     return {"product": PRODUCT, "schema": 1, "sandbox": bool(loc.sandbox),
             "version": version, "files": files, "shortcut": shortcut}
 
 
 def read_receipt(loc, code, tip):
+    def unique_keys(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate receipt key")
+        return result
+
     try:
         data = json.loads(read_small(loc.receipt, code, "已有同名目录，缺少安装记录。", tip)
-                          .decode("utf-8"))
+                          .decode("utf-8"), object_pairs_hook=unique_keys)
     except (UnicodeError, ValueError, RecursionError) as exc:
         raise Problem(code, "安装记录已损坏。", tip) from exc
-    require(isinstance(data, dict) and data.get("schema") == 1 and data.get("product") == PRODUCT
+    require(isinstance(data, dict) and type(data.get("schema")) is int and data["schema"] == 1
+            and data.get("product") == PRODUCT
             and data.get("sandbox") is bool(loc.sandbox)
             and set(data) == {"schema", "product", "sandbox", "version", "files", "shortcut"}
             and (data["shortcut"] is None or
                  (isinstance(data["shortcut"], str) and DIGEST.fullmatch(data["shortcut"]))),
             code, "同名目录的安装记录不匹配。", tip)
-    parse_version(data["version"], code, tip)
-    validate_files(data["files"], code, tip)
+    version = parse_version(data["version"], code, tip)
+    legacy = version in ((1, 0, 0), (1, 1, 0))
+    require(legacy or version >= DOCTOR_VERSION, code, "无法识别旧版安装记录。", tip)
+    validate_files(data["files"], code, tip, legacy=legacy)
     return data
 
 
@@ -413,10 +434,11 @@ def current(loc, verifying=False, *, locked=False):
                 "发现正在进行或中断的安装。", "请等待安装结束。若曾异常中断，保留备份并人工核对后再操作。")
     data = read_receipt(loc, code, tip) if exists else None
     for component, target in loc.components():
-        if data is None:
+        previous = previous_files(data, component)
+        if previous is None:
             require(not inspect(target, code, tip), code, "已有同名文件或技能目录。", tip)
         else:
-            require(inventory(target, code, tip) == component_files(data["files"], component),
+            require(inventory(target, code, tip) == previous,
                     code, "受管文件缺失、多余或已被修改。", tip)
     if loc.shortcut:
         info = inspect(loc.shortcut, code, tip)
@@ -579,7 +601,7 @@ def install(root, loc, version, files, old):
         old_hash = digest(loc.receipt) if old else None
         staged = []
         for component, target in loc.components():
-            previous = component_files(old["files"], component) if old else None
+            previous = previous_files(old, component)
             incoming = component_files(files, component)
             if incoming != previous:
                 staged.append((transaction.stage(root, component, target, incoming), target, previous))

@@ -26,6 +26,11 @@ def snapshot(folder):
             for path in folder.rglob("*") if path.is_file()}
 
 
+def read_only_snapshot(folder):
+    return snapshot(folder), {path.relative_to(folder).as_posix(): path.stat().st_mtime_ns
+                              for path in folder.rglob("*") if path.is_dir()}
+
+
 def manifest(folder):
     entries = []
     for path in sorted(folder.rglob("*")):
@@ -38,15 +43,19 @@ def manifest(folder):
 @unittest.skipUnless(sys.platform == "win32" and sys.version_info[:2] == (3, 12),
                      "Windows x64 Python 3.12 required")
 class InstallTests(unittest.TestCase):
+    def use_sandbox(self, name):
+        self.sandbox = self.base / name
+        self.home = self.sandbox / "LocalAppData" / installer.PRODUCT
+        self.skills = self.sandbox / "UserProfile" / ".agents" / "skills"
+        self.doctor = self.skills / "producer-doctor"
+        self.shortcut = self.sandbox / "Desktop" / installer.SHORTCUT
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix="工作台 offline ")
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name)
         self.package = self.base / "release"
-        self.sandbox = self.base / "sandbox 测试"
-        self.home = self.sandbox / "LocalAppData" / installer.PRODUCT
-        self.skills = self.sandbox / "UserProfile" / ".agents" / "skills"
-        self.shortcut = self.sandbox / "Desktop" / installer.SHORTCUT
+        self.use_sandbox("sandbox 测试")
         self.sentinel = self.base / "must-not-execute"
         self.package.mkdir()
         shutil.copyfile(SCRIPT, self.package / "install.py")
@@ -55,6 +64,8 @@ class InstallTests(unittest.TestCase):
                     "skills/game-producer/SKILL.md", "skills/producer-projects/SKILL.md",
                     "skills/game-producer/agents/openai.yaml",
                     "skills/producer-projects/agents/openai.yaml",
+                    "skills/producer-doctor/SKILL.md", "skills/producer-doctor/agents/openai.yaml",
+                    "skills/producer-doctor/scripts/check.py",
                     "README.md", "docs/说明.md", "json.py"):
             path = self.package / key
             path.parent.mkdir(exist_ok=True, parents=True)
@@ -64,7 +75,7 @@ class InstallTests(unittest.TestCase):
                 path.write_bytes(key.encode())
         (self.base / "json.py").write_text(
             f"open({str(self.sentinel)!r}, 'w').close()\n", encoding="utf-8")
-        self.version("1.0.0")
+        self.version("1.2.0")
 
     def version(self, number):
         (self.package / "VERSION").write_bytes((number + "\n").encode())
@@ -164,7 +175,7 @@ class InstallTests(unittest.TestCase):
         exe = self.package / "App" / installer.EXE
         exe.unlink()
         self.assertIn("Release", self.invoke("--check", code=4)["next"])
-        self.version("1.0.0")
+        self.version("1.2.0")
         (self.package / "README.md").write_bytes(b"modified")
         self.invoke("--install", code=4)
         manifest(self.package)
@@ -193,6 +204,147 @@ class InstallTests(unittest.TestCase):
     def managed_root(self):
         self.sandbox.mkdir()
         (self.sandbox / installer.SANDBOX).write_bytes(installer.SANDBOX_TAG)
+
+    def seed_legacy(self, version="1.1.0"):
+        # Replicate the two-skill schema emitted by the 1.0.0 and 1.1.0 installers.
+        self.managed_root()
+        files = {}
+        for key in ("App/" + installer.EXE, "App/Production/Desk/server.py",
+                    "skills/game-producer/SKILL.md", "skills/game-producer/agents/openai.yaml",
+                    "skills/producer-projects/SKILL.md", "skills/producer-projects/agents/openai.yaml"):
+            target = self.skills / key.removeprefix("skills/") if key.startswith("skills/") else self.home / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            content = (version + key).encode()
+            target.write_bytes(content)
+            files[key] = hashlib.sha256(content).hexdigest()
+        data = dict(product="GameProducerWorkbench", schema=1, sandbox=True,
+                    version=version, files=files, shortcut=None)
+        (self.home / installer.RECEIPT).write_bytes(json.dumps(data).encode())
+
+    def test_legacy_upgrade_after_interrupted_commit(self):
+        for version in ("1.0.0", "1.1.0"):
+            with self.subTest(version=version):
+                self.use_sandbox(version)
+                self.seed_legacy(version)
+                before = read_only_snapshot(self.sandbox)
+                self.assertEqual(self.invoke("--check", "--no-shortcut")["state"], "upgrade-available")
+                self.invoke("--install", "--no-shortcut", code=5)
+                self.invoke("--verify", "--no-shortcut", code=7)
+                self.assertEqual(read_only_snapshot(self.sandbox), before)
+                args = installer.parse_args(["--upgrade", "--no-shortcut", "--sandbox-root", str(self.sandbox)])
+
+                placed = []
+
+                def interrupt(*args, **kwargs):
+                    placed.append(((self.doctor / "scripts/check.py").exists(),
+                                   json.loads((self.home / installer.RECEIPT).read_bytes())["version"]))
+                    raise KeyboardInterrupt
+
+                with mock.patch.object(installer, "validate_installed", side_effect=interrupt):
+                    with self.assertRaisesRegex(installer.Problem, "已回滚"):
+                        installer.run(self.package, args)
+                self.assertEqual(placed, [(True, "1.2.0")])
+                after = read_only_snapshot(self.sandbox)
+                self.assertEqual(after[0], before[0])
+                self.assertEqual(after[1].keys(), before[1].keys())
+                self.assertEqual(self.invoke("--upgrade", "--no-shortcut")["state"], "upgraded")
+                self.assertEqual(self.invoke("--verify", "--no-shortcut")["state"], "verified")
+                self.assertEqual(set(snapshot(self.doctor)), {"SKILL.md", "agents/openai.yaml", "scripts/check.py"})
+                self.assertEqual(self.invoke("--check", "--no-shortcut")["state"], "unchanged")
+
+    def test_legacy_refuses_existing_doctor_or_missing_managed_skill(self):
+        import _winapi
+        self.seed_legacy()
+        self.doctor.mkdir()
+        self.invoke("--check", code=5)
+        self.invoke("--upgrade", code=5)
+        self.doctor.rmdir()
+        outside = self.base / "custom"
+        shutil.copytree(self.package / "skills/producer-doctor", outside)
+        before = snapshot(outside)
+        _winapi.CreateJunction(str(outside), str(self.doctor))
+        try:
+            self.invoke("--check", code=5)
+            self.invoke("--upgrade", code=5)
+        finally:
+            self.doctor.rmdir()
+        self.assertEqual(snapshot(outside), before)
+        outside.rename(self.doctor)
+        # Even byte-for-byte matching content is not owned by the old installation.
+        before = read_only_snapshot(self.sandbox)
+        self.invoke("--check", code=5)
+        self.invoke("--upgrade", code=5)
+        self.assertEqual(read_only_snapshot(self.sandbox), before)
+        self.doctor.rename(outside)
+        skill = self.skills / "producer-projects/SKILL.md"
+        for content in (b"modified", None):
+            if content is None:
+                skill.unlink()
+            else:
+                skill.write_bytes(content)
+            before = read_only_snapshot(self.sandbox)
+            self.invoke("--check", code=5)
+            self.invoke("--upgrade", code=5)
+            self.assertEqual(read_only_snapshot(self.sandbox), before)
+
+    def test_legacy_upgrade_refuses_doctor_created_during_commit(self):
+        self.seed_legacy()
+        before = snapshot(self.sandbox)
+        original = installer.Transaction.replace
+        custom = self.doctor / "SKILL.md"
+
+        def replace(transaction, source, destination, previous):
+            if destination == self.doctor:
+                self.doctor.mkdir()
+                custom.write_bytes(b"new custom skill")
+            original(transaction, source, destination, previous)
+
+        args = installer.parse_args(["--upgrade", "--no-shortcut", "--sandbox-root", str(self.sandbox)])
+        with mock.patch.object(installer.Transaction, "replace", replace):
+            with self.assertRaises(installer.Problem) as failed:
+                installer.run(self.package, args)
+        self.assertEqual(failed.exception.code, 5)
+        self.assertEqual(custom.read_bytes(), b"new custom skill")
+        self.doctor.rename(self.base / "retained")
+        self.assertEqual(snapshot(self.sandbox), before)
+        self.assertEqual(self.invoke("--upgrade", "--no-shortcut")["state"], "upgraded")
+        self.invoke("--verify", "--no-shortcut")
+
+    def test_no_partial_or_unlisted_doctor_files(self):
+        doctor = self.package / "skills/producer-doctor"
+        for rel in ("SKILL.md", "agents/openai.yaml", "scripts/check.py"):
+            path = doctor / rel
+            content = path.read_bytes()
+            path.unlink()
+            manifest(self.package)
+            self.invoke("--check", code=4)
+            path.write_bytes(content)
+        extra = doctor / "scripts/private.py"
+        extra.write_bytes(b"unknown")
+        manifest(self.package)
+        self.invoke("--install", code=4)
+        self.assertFalse(self.sandbox.exists())
+        extra.unlink()
+        manifest(self.package)
+        self.seed_legacy()
+        receipt = self.home / installer.RECEIPT
+        record = json.loads(receipt.read_bytes())
+        receipt.write_bytes(b'{"version":"1.2.0",' + receipt.read_bytes()[1:])
+        self.invoke("--check", code=5)
+        record["version"] = "1.2.0"
+        receipt.write_bytes(json.dumps(record).encode())
+        self.invoke("--check", code=5)
+        self.invoke("--verify", code=7)
+        # A legacy receipt cannot claim ownership of a pre-existing custom skill.
+        shutil.copytree(doctor, self.doctor)
+        for rel in snapshot(doctor):
+            record["files"]["skills/producer-doctor/" + rel] = installer.digest(doctor / rel)
+        for version in ("1.1.0", "v1.0.0", "1.1.1"):
+            record["version"] = version
+            receipt.write_bytes(json.dumps(record).encode())
+            before = read_only_snapshot(self.sandbox)
+            self.invoke("--upgrade", code=5)
+            self.assertEqual(read_only_snapshot(self.sandbox), before)
 
     def test_unmanaged_home_skill_and_desktop_conflicts(self):
         self.managed_root()
@@ -228,7 +380,8 @@ class InstallTests(unittest.TestCase):
     def test_refuse_installed_tamper_and_unknown_folders(self):
         self.invoke("--install")
         for path in [self.shortcut, self.home / "App" / installer.EXE,
-                     self.skills / "producer-projects" / "SKILL.md"]:
+                     self.skills / "producer-projects" / "SKILL.md",
+                     self.doctor / "scripts/check.py"]:
             with self.subTest(name=path.name):
                 original = path.read_bytes()
                 path.write_bytes(b"user modification")
@@ -237,7 +390,7 @@ class InstallTests(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), b"user modification")
                 path.write_bytes(original)
         (self.home / "App" / "unknown").mkdir()
-        self.version("1.0.1")
+        self.version("1.2.1")
         self.invoke("--upgrade", code=5)
         self.assertTrue((self.home / "App" / "unknown").is_dir())
 
@@ -250,7 +403,7 @@ class InstallTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"private user content")
         before = snapshot(self.sandbox)
-        self.version("1.1.2")
+        self.version("1.2.1")
         self.assertEqual(self.invoke("--check")["state"], "upgrade-available")
         self.invoke("--install", code=5)
         self.invoke("--verify", code=7)
@@ -260,7 +413,7 @@ class InstallTests(unittest.TestCase):
         for path in keep:
             self.assertEqual(path.read_bytes(), b"private user content")
         self.assertFalse(any(".backup" in str(p) for p in self.sandbox.rglob("*")))
-        self.version("1.0.0")
+        self.version("1.2.0")
         self.invoke("--upgrade", code=5)
 
     def test_failed_commit_rolls_back_first_install_and_upgrade(self):
@@ -279,7 +432,7 @@ class InstallTests(unittest.TestCase):
         self.version("2.0.0")
         failed("--upgrade")
         self.assertEqual(snapshot(self.sandbox), before)
-        self.version("1.0.0")
+        self.version("1.2.0")
         self.invoke("--verify")
 
     def test_prerequisite_diagnostics(self):

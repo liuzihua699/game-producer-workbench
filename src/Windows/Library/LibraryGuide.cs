@@ -70,7 +70,8 @@ internal sealed partial class LibraryView
     [
         ("game-producer", "游戏制作人 · 入口", "在游戏目录的对话中从这里开始。可以接入游戏、接手已有项目、查看进度，或告诉制作人你想做什么。"),
         ("producer-projects", "制作人 · 管理项目", "接入游戏、查看登记状态，或办理改名、归档、恢复与迁移。接入新游戏时可指定当前游戏目录，并提供代号和名称。"),
-        ("producer-help", "制作人 · 帮助", "查看项目进度、下一步建议和指令用法。可直接发送。"),
+        ("producer-doctor", "制作人 · 环境检查", "可单独检查工作台、Blender 或 Tripo。只查本机，不登录。"),
+        ("producer-help", "制作人 · 帮助", "查看进度、下一步建议和指令用法。也可问「还缺什么工具？」"),
         ("producer-discuss", "制作人 · 我们讨论一下", "说说想改善的体验，先听制作人的判断和理由，比较方案，暂不开工。"),
         ("producer-proposal", "制作人 · 整理成版本提案", "指出要整理的讨论，先看目标、取舍和验收条件，再决定是否批准。"),
         ("producer-prototype", "制作人 · 批准小样", "写明这次只试什么、试到哪一步。保留原版，用同场景对照判断效果。"),
@@ -81,7 +82,7 @@ internal sealed partial class LibraryView
     private FrameworkElement CommandGuide()
     {
         var article = Stack(Paragraph("制作人指令", 19, Dark, true),
-            Margin(Paragraph("在目标游戏目录的 Codex 对话中发送 $game-producer，或输入 / 搜索「制作人」。前两项是全局指令，其余指令在项目接入后使用。", 13.5), t: 12),
+            Margin(Paragraph("在目标游戏目录的 Codex 对话中发送 $game-producer，或输入 / 搜索「制作人」。前三项是全局指令，其余指令在项目接入后使用。", 13.5), t: 12),
             Margin(Paragraph("复制不会执行操作。批准小样或正式开发时，请明确写出对象和范围。", 13), t: 5, b: 13));
         void AddCommand(string id, string name, string hint = "")
         {

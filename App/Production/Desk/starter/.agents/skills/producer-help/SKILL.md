@@ -1,9 +1,13 @@
 ---
 name: producer-help
-description: 当用户迷茫、想看制作人指令用法或问项目下一步时，结合本地现状给出一项建议。支持 /制作人帮助，全程只读。
+description: 查询当前游戏进度、下一步和制作人指令用法。问本机缺什么工具、Blender 或 Tripo 是否配置时，转到只读环境检查。
 ---
 
 # 制作人 · 帮助
+
+**先看问题。** 问环境、依赖、安装缺项或提前授权时，按用户级 `$producer-doctor` 办理。若技能列表未刷新，读取 `%USERPROFILE%\.agents\skills\producer-doctor\SKILL.md`。这条路径不需要先接入游戏，不查任务。只问如何授权就讲方法，要求检查才运行对应范围的离线检查。找不到诊断入口时说明缺失，不代为安装、登录或修改文件。
+
+**问项目进度、用法，或未补充问题时**，沿用下面的流程。
 
 读取当前项目根的 `.agents/skills/producer-workbench/SKILL.md`，先按[制作人工作台](../producer-workbench/SKILL.md)运行已安装入口的 `here`，核对当前登记根目录、稳定 id、代号、显示名和本次目标。无法核实时只解释用法，不读写其他项目。
 
