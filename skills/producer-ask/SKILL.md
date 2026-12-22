@@ -1,6 +1,6 @@
 ---
 name: producer-ask
-description: Answer questions about the game production workbench, project status, risks, commands, setup, or Tripo authorization. Use for read-only questions in any directory, including before project registration.
+description: 只读解答游戏制作工作台的使用、安装和配置问题，说明指令用法与 Tripo 授权流程，也可查询项目进度和风险。在任何目录都能提问，尚未接入项目也能咨询用法。
 ---
 
 # Producer Ask

@@ -1,6 +1,6 @@
 ---
 name: producer-projects
-description: Manage the local game registry in the Windows production workbench. Use for explicit requests to list, register, rename, archive, restore, or relink games.
+description: 管理 Windows 制作工作台的本地游戏登记。仅按用户的明确要求查看项目清单、接入游戏、改名、归档、恢复项目或重新关联目录。
 ---
 
 # Producer Projects

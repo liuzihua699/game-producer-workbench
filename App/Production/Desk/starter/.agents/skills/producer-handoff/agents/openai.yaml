@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Handoff"
-  short_description: "Prepare a local handoff with evidence and risks"
+  short_description: "整理本地交接资料，核对版本和验收证据，列出风险与待决事项。"
   default_prompt: "$producer-handoff"

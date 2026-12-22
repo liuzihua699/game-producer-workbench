@@ -1,6 +1,6 @@
 ---
 name: producer-proposal
-description: Turn a requested game topic or discussion into a version proposal with scope, milestones, risks, and acceptance criteria. Leave implementation pending approval.
+description: 按用户指定的主题或讨论内容起草游戏版本提案，明确范围、里程碑、风险和验收标准。用户批准前不启动开发。
 ---
 
 # Producer Proposal

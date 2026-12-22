@@ -1,6 +1,6 @@
 ---
 name: game-producer
-description: Take over production for a registered game in the Windows workbench. Coordinate scoped project work, decisions, evidence, and handoffs. Route questions to Producer Ask.
+description: 接手已在 Windows 工作台登记的游戏项目，担任制作人。先核对项目和交接资料，再按已确认的范围协调任务、记录决策、整理验收证据和安排交接。提问交给 Producer Ask 只读答复。
 ---
 
 # Game Producer

@@ -85,8 +85,8 @@ internal sealed partial class FlowView
             if (e.OriginalSource != viewport) return;
             EndDrag(null, e);
             viewport.Focus();
-            // The press starts a drag. Capture only extends it beyond the viewport
-            // and can be unavailable when the desktop is inactive.
+            // 按下鼠标即可开始拖动。捕获鼠标只为让拖动延续到视口外，
+            // 桌面未激活时可能无法捕获。
             viewport.CaptureMouse();
             dragOwner = Window.GetWindow(viewport);
             if (dragOwner != null) dragOwner.Deactivated += EndDrag;
@@ -101,7 +101,7 @@ internal sealed partial class FlowView
             drag = here;
             e.Handled = true;
         };
-        // With no capture a child button may handle the release first.
+        // 未捕获鼠标时，子按钮可能先处理鼠标释放事件。
         viewport.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, e) =>
         {
             if (drag == null) return;
@@ -163,7 +163,7 @@ internal sealed partial class FlowView
         var refs = nodes.Where(n => n.Section != Section.Detail).ToLookup(n => n.Anchor);
         rows = Math.Max(1, steps.Length) + refs.Sum(group => group.Count() - 1);
         string setting = Get("zoom");
-        // Short windows show complete rows at reading size. An explicit Fit always shows every row.
+        // 窗口较矮时按易读尺寸显示完整行。手动选择“适应窗口”时始终显示所有行。
         visibleRows = rows > 4 && setting == "" ? Math.Clamp((int)((height - 4) / 58), 1, rows) : rows;
         bool paired = steps.Length > 0 && refs.Count > 0;
         double gap = Math.Clamp(Math.Round(width * .065), 56, 92);
@@ -184,7 +184,7 @@ internal sealed partial class FlowView
         for (int i = 0; i < Math.Max(1, steps.Length); i++)
         {
             var links = refs[i].ToArray();
-            // Several references may share an anchor, even a single-step task.
+            // 多个引用可以共用一个锚点，只有一步的任务也一样。
             int count = Math.Max(1, links.Length);
             double top = y + (count - 1) * pitch / 2;
             double middle = top + cardHeight / 2;
@@ -268,7 +268,7 @@ internal sealed partial class FlowView
 
     private void Transform(double value, double x, double y)
     {
-        // Keep part of the drawing reachable, including when the whole graph fits.
+        // 即使整张图能放入窗口，也要确保拖动后仍有一部分可操作。
         x = Math.Clamp(x, Math.Min(56 - diagram.Width * value, 0), Math.Max(0, viewport.ActualWidth - 56));
         y = Math.Clamp(y, Math.Min(32 - diagram.Height * value, 0), Math.Max(0, viewport.ActualHeight - 32));
         view.Matrix = new Matrix(value, 0, 0, value, Math.Round(x), Math.Round(y));

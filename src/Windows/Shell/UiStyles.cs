@@ -3,10 +3,10 @@ using System.Windows.Markup;
 
 namespace GameProducerWorkbench;
 
-// A fixed resource dictionary shared by the native pages. It never receives data from records.
+// 原生页面共用固定的资源字典，禁止向其中写入项目记录的数据。
 internal static class UiStyles
 {
-    // Update only the local resource values. Existing control templates stay attached.
+    // 只更新本地资源值，保留控件已应用的模板。
     internal static void Update(Window window)
     {
         void Color(string name, string key) =>

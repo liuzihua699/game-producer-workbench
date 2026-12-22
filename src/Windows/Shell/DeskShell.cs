@@ -104,19 +104,19 @@ public sealed partial class DeskShell : Window
         SizeChanged += (_, _) => ArrangeChrome();
         StateChanged += (_, _) =>
         {
-            // WindowChrome extends into the invisible resize frame while maximized.
+            // 窗口最大化时，WindowChrome 会延伸到不可见的缩放边框内。
             _frame.Margin = WindowState == WindowState.Maximized
                 ? new Thickness(SystemParameters.WindowResizeBorderThickness.Left +
                     SystemParameters.WindowNonClientFrameThickness.Left) : new Thickness(0);
             MaximizeFace();
         };
         PreviewKeyDown += Shortcuts;
-        // The proof preview and open comboboxes get first refusal on Escape.
+        // 证据预览和已展开的下拉框优先处理 Esc 键。
         KeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || _finder != null || _projectSearch.IsKeyboardFocusWithin) return;
-            // A popup belongs to the currently displayed page even if focus has moved
-            // into the window chrome. Give it one Escape before consulting history.
+            // 即使焦点已移到窗口标题栏或边框，弹出层仍属于当前页面。
+            // 先让弹出层处理一次 Esc 键，再考虑按历史记录返回。
             if ((_readerRoute != null ? _reader.Child : _page.Child) is FrameworkElement view &&
                 view.Resources["desk.try-escape"] is Func<bool> dismiss && dismiss())
             {
@@ -138,7 +138,7 @@ public sealed partial class DeskShell : Window
 
     private string PageName => DeskRoutes.Split(_route).Page;
 
-    // Only a direct hit on one of these backgrounds may start a native window drag.
+    // 只有直接按下这些背景区域时，才能启动系统原生的窗口拖动。
     private sealed class CaptionArea : Border
     {
         internal CaptionArea() => Background = Brushes.Transparent;
@@ -147,7 +147,7 @@ public sealed partial class DeskShell : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        // HwndSource dispatches the most recently added hook first, ahead of WindowChrome.
+        // HwndSource 先调用最后注册的钩子，因此该钩子会在 WindowChrome 之前执行。
         if (PresentationSource.FromVisual(this) is HwndSource source) source.AddHook(CaptionHitTest);
     }
 
@@ -157,7 +157,7 @@ public sealed partial class DeskShell : Window
         if (message != WM_NCHITTEST || !IsVisible || !IsEnabled || Mouse.Captured != null)
             return IntPtr.Zero;
 
-        // Screen coordinates are signed pixels, including on monitors left of or above the primary.
+        // 屏幕坐标使用带符号的像素值，主屏左侧或上方的显示器可能出现负坐标。
         long xy = lParam.ToInt64();
         var point = PointFromScreen(new Point((short)xy, (short)(xy >> 16)));
         var edge = WindowChrome.GetWindowChrome(this).ResizeBorderThickness;
@@ -166,7 +166,7 @@ public sealed partial class DeskShell : Window
         var hit = InputHitTest(point);
         if (top || right)
         {
-            // WindowChrome gives interactive title buttons priority even over the resize border.
+            // 标题栏按钮和缩放边框重叠时，WindowChrome 优先响应可交互的按钮。
             if (WindowState != WindowState.Normal || ResizeMode is not (ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
                 || hit == null || !WindowChrome.GetIsHitTestVisibleInChrome(hit)) return IntPtr.Zero;
             handled = true;
@@ -202,7 +202,7 @@ public sealed partial class DeskShell : Window
                 _revision = revision;
                 if (initial)
                 {
-                    // A locally opened guide survives the first successful project read.
+                    // 首次成功读取项目后，保持本地打开的指南可见。
                     bool guideOpen = _readerRoute == "guide";
                     if (guideOpen) HideReader();
                     var start = string.IsNullOrWhiteSpace(_session.StartRoute) ? "home" : _session.StartRoute;
@@ -288,7 +288,7 @@ public sealed partial class DeskShell : Window
 
         SaveList();
         _history.Go(route);
-        // Explicit status links request the full matching list, even after an earlier search.
+        // 即使之前搜索过，点击状态链接也应显示该状态下的完整列表。
         if (route.StartsWith("tasks/", StringComparison.Ordinal) && route != "tasks/waiting")
         {
             foreach (var key in _memory.Keys.Where(k => k.StartsWith("shell.tasks.", StringComparison.Ordinal)).ToArray())
@@ -322,14 +322,14 @@ public sealed partial class DeskShell : Window
     {
         var memory = _memory;
         var session = _session;
-        // Detached views can still receive asynchronous completions or Unloaded
-        // callbacks. They own their old dictionary and cannot affect this window.
+        // 已脱离窗口的视图仍可能收到异步完成回调或 Unloaded 事件。
+        // 这些视图只使用自己的旧字典，不能影响当前窗口。
         bool Current() => ReferenceEquals(memory, _memory) && ReferenceEquals(session, _session);
         void Follow(string target)
         {
             if (!Current()) return;
-            // A link on the overview supplies its own scope. Start that list at
-            // the first match, keeping the source map and its position intact.
+            // 总览中的链接自带筛选范围。目标列表从首个匹配项开始显示，
+            // 保留原来的总览图和浏览位置。
             if (route == "home" && target is "tasks" or "discussions" or "results")
                 _positions.Remove(target);
             Navigate(target);
@@ -373,7 +373,7 @@ public sealed partial class DeskShell : Window
         if (_readerRoute == null) RenderPage(ShellPosition.Read(_page));
         else
         {
-            // A covered list is inert. Refresh it only once, when the reader closes.
+            // 被遮挡的列表不响应操作，等阅读器关闭时再刷新一次。
             _listChanged = true;
             RenderReader(ShellPosition.Read(_reader));
         }
@@ -484,7 +484,7 @@ public sealed partial class DeskShell : Window
     }
 }
 
-/// <summary>Transient view state only. Never retain an unloaded view in the history stack.</summary>
+/// <summary>只保存临时视图状态，历史栈中不得保留已卸载的视图。</summary>
 internal sealed class ShellPosition
 {
     private readonly Dictionary<string, (double X, double Y)> _scroll = new();

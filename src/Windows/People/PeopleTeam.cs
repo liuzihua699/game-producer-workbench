@@ -162,7 +162,7 @@ internal sealed partial class PeopleView
         string activity = person.Finished ? "历史分工" : person.WorkLabel;
         Put(row, Label(activity, 12, person.Active ? Green : Muted, person.Active), 1);
         var list = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        // Show a matched historical assignment even when this person also has active work.
+        // 即使成员还有在办任务，也要显示匹配的历史分工。
         var last = person.LastReported;
         var show = tab == "stale" ? person.Jobs.Where(w => w.Waiting) :
             person.Active ? person.Jobs.Where(w => w.Live) :

@@ -1,4 +1,4 @@
 interface:
   display_name: "Art Concept"
-  short_description: "Plan concept art, reference views, and asset parts"
+  short_description: "绘制或修改角色、服装、道具和场景原画，明确比例、视图和部件。"
   default_prompt: "$art-concept"

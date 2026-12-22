@@ -15,7 +15,7 @@ public static class LibraryPage
     public static FrameworkElement Build(DeskContext ctx) => new LibraryView(ctx).Build();
 }
 
-// A view owns one read-only snapshot. Only scalar UI state goes into the visit history.
+// 每个视图持有一份只读快照。访问历史只保存界面状态中的标量值。
 internal sealed partial class LibraryView
 {
     private const string Dark = "#19232E", Body = "#495D6C", Quiet = "#5B707C",
@@ -135,7 +135,7 @@ internal sealed partial class LibraryView
 
     private static Border Separator() => new() { Height = 1, Background = Brush(Rule) };
 
-    // Dock the fixed controls first. The center can wrap at the remaining width.
+    // 先停靠固定控件，中间区域按剩余宽度换行。
     private static DockPanel Between(UIElement center, UIElement? left = null, UIElement? right = null)
     {
         var row = new DockPanel();

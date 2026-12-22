@@ -88,8 +88,8 @@ internal sealed partial class OverviewMap
             if (e.ClickCount == 2) Fit();
             else
             {
-                // A routed press starts the gesture. Capture only extends it outside
-                // the viewport and may be unavailable on an inactive desktop.
+                // 收到鼠标按下的路由事件即开始手势。捕获鼠标只为让手势延续到视口外，
+                // 桌面未激活时可能无法捕获。
                 _window.CaptureMouse();
                 _dragOwner = Window.GetWindow(_window);
                 if (_dragOwner != null) _dragOwner.Deactivated += EndDrag;
@@ -110,7 +110,7 @@ internal sealed partial class OverviewMap
             ApplyTransform();
             e.Handled = true;
         };
-        // With no capture, the release may be routed through a node that handles it.
+        // 未捕获鼠标时，释放事件可能经过某个节点并由该节点处理。
         _window.AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, e) =>
         {
             if (_drag == null) return;

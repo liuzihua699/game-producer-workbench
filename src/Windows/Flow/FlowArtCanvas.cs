@@ -57,8 +57,8 @@ internal sealed partial class FlowView
             icon.Margin = new Thickness(0, 0, tight ? 6 : 10, 0);
             Grid.SetColumn(number, compact ? 0 : 2);
             number.Margin = compact ? new Thickness(0, 0, 8, 0) : new Thickness(6, 0, 0, 0);
-            // In two-line cards only the number shares a column with the status.
-            // Span the title behind the empty part of that column on narrow cards.
+            // 卡片分两行显示时，只有编号和状态共用一列。
+            // 卡片较窄时，标题可延伸到这一列的空白区域。
             Grid.SetColumnSpan(fit, compact ? 1 : 2);
             fit.Margin = new Thickness(0, 0, compact ? 5 : Ui.Size(12) * 2, 0);
             Grid.SetRow(status, compact ? 0 : 2);
@@ -70,8 +70,8 @@ internal sealed partial class FlowView
         return button;
     }
 
-    // Fold the single ordered sequence at row ends. The last card of one row
-    // sits directly above the first card of the next, so no connector crosses.
+    // 卡片按顺序排列，每一行到末尾就折返。
+    // 上一行的末张卡片与下一行的首张卡片上下对齐，避免连线交叉。
     private (int Row, int Column) ArtCell(int index)
     {
         int row = (index + firstColumn) / artColumns;
@@ -83,8 +83,8 @@ internal sealed partial class FlowView
     {
         double gap = Math.Clamp(Math.Floor(width * .04), 26, 56);
         artColumns = Math.Clamp((int)((width - 28 + gap) / (212 + gap)), 1, Math.Min(nodes.Count, 5));
-        // Avoid a single isolated card after several complete rows when an
-        // adjacent column count gives a more even fit without shrinking type.
+        // 若排满几行后只剩一张卡片，可尝试少排一列，
+        // 在不缩小字号的前提下让各行分布更均匀。
         if (artColumns == 4 && nodes.Count > 8 && nodes.Count % 4 == 1 && height >= 454)
             artColumns = 3;
         rows = (nodes.Count + artColumns - 1) / artColumns;

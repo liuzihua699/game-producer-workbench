@@ -37,8 +37,8 @@ internal sealed partial class FlowView
         {
             string file = files[i];
             string digest = hashes.ElementAtOrDefault(i) ?? "";
-            // The host previews only the current manifest. Never reuse a historical
-            // ordinal for a different file or a newer version at the same path.
+            // 宿主只预览当前清单中的文件。不能沿用历史序号去预览其他文件，
+            // 即使新版本沿用了原路径也一样。
             int index = Array.IndexOf(currentFiles, file);
             if (index < 0 || digest.Length == 0 || currentHashes.ElementAtOrDefault(index) != digest)
                 index = -1;
@@ -149,7 +149,7 @@ internal sealed partial class FlowView
         close.Focus();
         try
         {
-            // Only the host resolves paths, checks bytes and redacts sensitive text.
+            // 路径解析、文件字节校验和敏感文本脱敏都由宿主负责。
             ProofData data = await ctx.Session.ProofAsync(ctx.Id, index);
             if (preview != layer) return;
             switch (data.Mime.Split(';')[0].Trim().ToLowerInvariant())

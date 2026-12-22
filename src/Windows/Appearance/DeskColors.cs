@@ -2,8 +2,8 @@ using System.Windows.Media;
 
 namespace GameProducerWorkbench;
 
-// The native pages already share a small set of drawing colours. Resolve their existing
-// literal keys here so the same roles cover navigation, records, people and task flow.
+// 各原生页面共用一组绘图颜色。这里统一解析原有的颜色键，
+// 让导航、记录、人员和任务流程中用途相同的元素使用相同的配色。
 internal sealed class DeskColors(string theme)
 {
     internal Color Resolve(string key)
@@ -12,7 +12,7 @@ internal sealed class DeskColors(string theme)
         {
             "sand" => sand, "slate" => slate, _ => pine
         };
-        // Classic keeps the original drawing colours. Only newer named roles need translation.
+        // “经典浅绿”沿用原有颜色，只需为新增的颜色名称指定色值。
         string color = theme == "classic" ? key switch
         {
             Ui.TitleBar or "Field" or "OnPrimary" => "#FFFFFF",

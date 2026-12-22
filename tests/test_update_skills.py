@@ -26,7 +26,7 @@ START = "Production/Start.md"
 SKILLS = ".agents/skills/"
 HELP = SKILLS + "producer-help/"
 BACKUPS = "Work/Desk/skill-upgrades"
-VERSIONS = ("1.0.0", "1.1.0", "1.2.0", "1.2.1")
+VERSIONS = ("1.3.0", "1.0.0", "1.1.0", "1.2.0", "1.2.1")
 PYTHON = (sys.executable, "-I", "-B", "-S", "-X", "utf8")
 
 
@@ -83,7 +83,7 @@ class MenuUpdateTests(unittest.TestCase):
 
     def seed(self, version="1.2.1", *, new_art=False):
         files = legacy(version)
-        self.assertEqual(len(files), 15 if version == "1.0.0" else 25)
+        self.assertEqual(len(files), {"1.0.0": 15, "1.3.0": 23}.get(version, 25))
         if version == "1.0.0" and not new_art:
             for path in (self.game / SKILLS).glob("art-*"):
                 for part in ("SKILL.md", "agents/openai.yaml"):
@@ -109,7 +109,8 @@ class MenuUpdateTests(unittest.TestCase):
                 self.assertEqual(self.call("--check"), report)
                 self.assertEqual(report["fromVersion"], version)
                 self.assertEqual(report["state"], "ready")
-                self.assertEqual(set(report["changes"]), legacy(version).keys())
+                expected = legacy(version).keys() - ({START} if version == "1.3.0" else set())
+                self.assertEqual(set(report["changes"]), expected)
                 self.assertEqual(snapshot(self.home), before)
 
                 result = self.call("--apply")
@@ -196,6 +197,24 @@ class MenuUpdateTests(unittest.TestCase):
         self.call("--apply", reject="链接")
         self.assertFalse((self.game / BACKUPS).exists())
 
+    def test_130_mixed_and_custom_skills_cannot_be_overwritten(self):
+        self.seed("1.3.0")
+        for name in (SKILLS + "producer-develop/SKILL.md", SKILLS + "art-review/agents/openai.yaml"):
+            with self.subTest(path=name):
+                path = self.game / name
+                original = path.read_bytes()
+                for invalid in (b"custom", (APP / STARTER / name).read_bytes(), None):
+                    if invalid is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(invalid)
+                    before = snapshot(self.home)
+                    self.call("--check", reject="冲突")
+                    self.call("--apply", reject="冲突")
+                    self.assertEqual(snapshot(self.home), before)
+                path.write_bytes(original)
+        self.assertFalse((self.game / BACKUPS).exists())
+
     def test_tampered_backup_and_user_edits_block_rollback(self):
         self.seed()
         key = self.call("--apply")["backup"]
@@ -255,11 +274,11 @@ class MenuUpdateTests(unittest.TestCase):
         shutil.copytree(ROOT / "skills/producer-ask", ask)
         tool = app / TOOL
         (home / "VERSION").write_bytes(b"1.2.1")
-        self.call("--apply", tool=tool, reject="1.3.0")
+        self.call("--apply", tool=tool, reject="1.3.1")
         files = {prefix + n: hashlib.sha256(data).hexdigest()
                  for base, prefix in ((app, "App/"), (ask, "skills/producer-ask/"))
                  for n, (data, _) in snapshot(base).items()}
-        receipt = dict(schema=1, product="GameProducerWorkbench", sandbox=True, version="1.3.0",
+        receipt = dict(schema=1, product="GameProducerWorkbench", sandbox=True, version="1.3.1",
                        files=files, shortcut=None)
         marker = home / ".workbench-install.json"
         marker.write_bytes(json.dumps(receipt).encode())

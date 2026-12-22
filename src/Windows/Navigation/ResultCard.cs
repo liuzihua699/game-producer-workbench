@@ -27,8 +27,8 @@ internal sealed class ResultCard : Border
         var job = item.Job;
         Key = job?.Id ?? Id(item.Changes[0]);
         string title = job?.Title ?? Title(item.Changes[0]);
-        // The filename captions the cover. Keep both links on the same original
-        // without reordering the manifest or changing its preview indices.
+        // 文件名作为封面标题，两处链接应指向同一份原件。
+        // 清单顺序和预览索引都保持不变。
         FirstFile = item.Files.FirstOrDefault(file => file.Ready && file.Image)
             ?? item.Files.FirstOrDefault(file => file.Ready)
             ?? item.Files.FirstOrDefault();
@@ -129,8 +129,8 @@ internal sealed class ResultCard : Border
         if (job.State == "cancelled") return (job.Label, "red");
         if (job.State == "done")
         {
-            // A completed task may have several conflicting outcomes. Don't promote
-            // a single delivery or rejection to a status for the whole submission.
+            // 一项已完成的任务可能包含多种相互冲突的结果。
+            // 不能用其中一次交付或驳回代表整批送审的状态。
             var states = item.Changes.Select(State).Distinct().Take(2).ToArray();
             if (states is [var state] && (Rejected(state) || state.StartsWith("本机交付", StringComparison.Ordinal)
                 || state.StartsWith("已交付", StringComparison.Ordinal))) return (state, StatusTone(state));

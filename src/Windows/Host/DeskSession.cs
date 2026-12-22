@@ -39,8 +39,8 @@ public sealed class DeskSession : IDisposable
         _timer.Tick += Tick;
     }
 
-    // A fresh session discards worker caches and all outstanding requests. The
-    // runtime stays fixed even when a project lives in a different directory.
+    // 新会话会丢弃工作进程的缓存和尚未完成的请求。
+    // 即使项目位于其他目录，运行时路径也保持不变。
     internal DeskSession ForProject(string id) => new(_runtimeRoot, "home", id) { _stable = true };
 
     public void Start()

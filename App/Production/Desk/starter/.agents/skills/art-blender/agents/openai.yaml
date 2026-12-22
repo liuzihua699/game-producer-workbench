@@ -1,4 +1,4 @@
 interface:
   display_name: "Art Blender"
-  short_description: "Inspect local GLB assets and render Blender views"
+  short_description: "用本机 Blender 检查 GLB 模型副本，渲染评审用图。"
   default_prompt: "$art-blender"

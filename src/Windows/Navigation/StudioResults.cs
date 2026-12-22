@@ -14,7 +14,7 @@ using static GameProducerWorkbench.Ui;
 
 namespace GameProducerWorkbench;
 
-// A single, full-width detail panel keeps long reviews and lists out of the gallery.
+// 用一个占满整行的详情面板显示长评审意见和列表，避免挤占图集空间。
 internal sealed class StudioResults : Grid
 {
     private readonly DeskContext _ctx;
@@ -205,7 +205,7 @@ internal sealed class StudioResults : Grid
         }
         LayoutCards();
         if (!reveal || _open == null) return;
-        // The previous detail may have been above the new card.
+        // 上一个详情面板可能位于新卡片上方。
         Dispatcher.InvokeAsync(() =>
         {
             if (_open == card && IsVisible)
@@ -228,8 +228,8 @@ internal sealed class StudioResults : Grid
         }
         else
         {
-            // A change without a matching task has its own direct title link.
-            // Show its full text here without duplicating the change button ID.
+            // 没有关联到任务的变更可通过自己的标题链接直接打开。
+            // 此处显示全文，不重复使用变更按钮的 ID。
             var change = item.Changes[0];
             body.Children.Add(Spaced(Prose(Join(Id(change), State(change), Full(item.At)), 12, Muted), 8, 0, 8, 6));
             var before = Field(change, "before");
@@ -250,7 +250,7 @@ internal sealed class StudioResults : Grid
             foreach (var file in item.Files)
             {
                 var proof = Proof(_ctx, file);
-                // Keep the canonical ID on the always-present first-file shortcut.
+                // 首个文件的快捷入口始终存在，固定的自动化 ID 留给该入口。
                 if (file == _open?.FirstFile)
                     AutomationProperties.SetAutomationId(proof, $"results.file.{file.Job.Id}.{file.Index}");
                 body.Children.Add(Spaced(proof, 6, 2, 6, 2));

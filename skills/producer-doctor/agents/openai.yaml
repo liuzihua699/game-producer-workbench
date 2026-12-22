@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Doctor"
-  short_description: "Run offline checks for the workbench and art tools"
+  short_description: "离线检查工作台、项目接入情况及 Blender 和 Tripo 配置。"
   default_prompt: "$producer-doctor"

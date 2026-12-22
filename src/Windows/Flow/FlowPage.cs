@@ -29,8 +29,8 @@ public static class FlowPage
         if (task != null)
         {
             if (!HasArt(task)) return new FlowView(ctx, task).Build();
-            // Only one graph is mounted. Switching diagrams doesn't push a new reader
-            // onto the navigation stack or keep its previous listeners alive.
+            // 同一时间只显示一张图。切换图表时不向导航栈添加新的阅读器，
+            // 也不保留上一张图的事件监听器。
             var frame = new Border();
             void Show(bool focus)
             {
@@ -54,7 +54,7 @@ public static class FlowPage
     }
 }
 
-// All UI state belongs to this route. Only simple view preferences survive a rebuild.
+// 界面状态随当前路由保存。重建时只保留简单的视图偏好。
 internal sealed partial class FlowView
 {
     private const string Ink = "#202831", Sub = "#53606F", Muted = "#5B707C",
@@ -134,7 +134,7 @@ internal sealed partial class FlowView
         roles = Rows(ctx.Data, "roles").ToDictionary(r => S(r, "id"), r => S(r, "name"));
         people = Rows(ctx.Data, "participation").Where(p => S(p, "task") == ctx.Id)
             .OrderBy(p => S(p, "part") switch { "主责" => 0, "参与" => 1, _ => 2 }).ToArray();
-        // The service supplies oldest first, including ties at second precision.
+        // 服务按从早到晚的顺序返回回报，同一秒内的回报也按先后排列。
         reports = Rows(ctx.Data, "activity").Where(a => S(a, "task") == ctx.Id).Reverse().ToArray();
         records = Rows(ctx.Data, "records").Where(r => Values(r, "tasks").Contains(ctx.Id))
             .OrderBy(Archived).ThenByDescending(r => When(r, "updatedAt"))
@@ -153,8 +153,8 @@ internal sealed partial class FlowView
             artIndex = Array.FindIndex(stages, item => S(item, "id") == Get("art.stage"));
             if (artIndex < 0) artIndex = currentStage;
         }
-        // Results links describe the current manifest. A preview already opened from
-        // this graph may instead refer to a file shared by two review rounds.
+        // 成果页的链接指向当前清单。
+        // 从本图打开的预览则可能指向两轮复核共用的文件。
         currentBatch = Array.FindLastIndex(steps, item => S(item, "action") == "review" &&
             Values(item, "evidence").SequenceEqual(Values(task, "evidence")) &&
             Values(item, "sha256").SequenceEqual(Values(task, "sha256")));
@@ -172,8 +172,8 @@ internal sealed partial class FlowView
         root.PreviewKeyDown += OnKey;
         root.Loaded += OnLoad;
         root.Unloaded += OnUnload;
-        // A direct preview borrows this reader only for the original. Do not
-        // mount a task panel below it or disturb the user's previous selection.
+        // 直接预览只借用此阅读器显示原件。
+        // 不在预览下方加载任务面板，也不改变用户此前的选择。
         if (directPreview) return root;
         Place(root, headings);
         Place(root, workspace, 1);
@@ -280,7 +280,7 @@ internal sealed partial class FlowView
         if (section == Section.Detail)
         {
             step = node.Index;
-            // Once the reader picks an entry, appending a new action must not move them.
+            // 用户选定条目后，追加操作记录时保持选中项不变。
             Set("step", step.ToString(CultureInfo.InvariantCulture));
         }
         if (section == Section.Proofs)

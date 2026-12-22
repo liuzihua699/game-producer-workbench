@@ -126,8 +126,8 @@ internal sealed partial class ShellList : Grid
 
     private ComboBox RoundFilter()
     {
-        // Reuse the project map's membership. Equal version numbers can name entirely
-        // different rounds. Keep standalone milestones even when the project has rounds.
+        // 沿用项目总览图的任务归属关系。同一版本号可能对应不同轮次。
+        // 即使项目已有迭代，也保留独立的里程碑。
         var entries = new List<(string Id, string Name)> { ("", "全部版本与里程碑") };
         foreach (var round in new OverviewData(_data).Rounds.Reverse())
         {
@@ -169,7 +169,7 @@ internal sealed partial class ShellList : Grid
     {
         bool compact = width < 900;
         double side = compact ? 18 : 34;
-        // Keep the input and its neighbours fixed as text and the clear action appear.
+        // 输入文字和显示清除按钮时，保持输入框及相邻控件的位置不变。
         _filters.Width = Math.Min(_events || _waiting ? 570 : 1010, Math.Max(450, width - 2 * side));
         if (_round != null) _round.Width = compact ? 196 : 244;
         if (_owner != null) _owner.Width = compact ? 135 : 156;

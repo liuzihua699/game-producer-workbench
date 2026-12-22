@@ -1,6 +1,6 @@
 ---
 name: producer-develop
-description: Organize implementation, assignments, independent review, and acceptance for an explicitly approved scope in the current game.
+description: 仅在用户明确批准当前游戏的开发范围后，分配任务、组织实施，安排独立评审并按约定标准验收。
 ---
 
 # Producer Develop

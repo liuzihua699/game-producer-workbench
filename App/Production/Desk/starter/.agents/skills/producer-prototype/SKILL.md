@@ -1,6 +1,6 @@
 ---
 name: producer-prototype
-description: Coordinate an isolated prototype for the current game only with explicit approval of the target and scope. Keep comparable evidence and stop at the agreed boundary.
+description: 仅在用户明确批准当前游戏的原型目标和试验范围后，在独立环境中组织试做，保留可对比的证据，按约定的条件停止。
 ---
 
 # Producer Prototype

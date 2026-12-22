@@ -14,7 +14,7 @@ internal sealed partial class PeopleView
         var show = Named(Ui.Button("查看交接摘要", () => toggle?.Invoke(true), "book"), "open-brief", "查看交接摘要");
         show.VerticalAlignment = VerticalAlignment.Center;
         var main = makeMain(show);
-        // A member opened from a maintenance task has no game handoff in that view.
+        // 从维护任务打开成员页时，该视图不提供游戏交接摘要。
         if (scope == null) { show.Visibility = Visibility.Collapsed; return main; }
         var hide = Named(Ui.Button("收起交接摘要", () => toggle?.Invoke(false), "back"), "close-brief", "收起交接摘要");
         var slot = new Border();
@@ -106,7 +106,7 @@ internal sealed partial class PeopleView
 
         async void Load()
         {
-            // BriefAsync has no cancellation token. Late responses must never replace a new scope's text or copy target.
+            // BriefAsync 没有取消令牌。迟到的响应不能覆盖新范围的显示文本或待复制内容。
             int ticket = ++request;
             copy.IsEnabled = false;
             raw = "";
@@ -121,7 +121,7 @@ internal sealed partial class PeopleView
                 var value = await _ctx.Session.BriefAsync(target, full);
                 if (request != ticket || !panel.IsLoaded) return;
                 if (string.IsNullOrWhiteSpace(value)) { error.Text = "这个范围暂无交接内容。"; return; }
-                // WPF may normalize line endings for display. Always copy the untouched service result.
+                // WPF 显示时可能统一换行符，复制时始终使用服务返回的原文。
                 text.Text = value;
                 message.Visibility = Visibility.Collapsed;
                 text.Visibility = Visibility.Visible;

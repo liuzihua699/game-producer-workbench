@@ -148,7 +148,7 @@ internal sealed class ShellFinder : Grid
         Select(active, preserve != null);
     }
 
-    // A match can begin inside a combined character or an emoji sequence.
+    // 匹配起点可能落在组合字符或表情符号序列内部。
     private static int ElementIndex(int[] boundaries, int position, bool roundUp = false)
     {
         int index = Array.BinarySearch(boundaries, position);
@@ -206,8 +206,8 @@ internal sealed class ShellFinder : Grid
             if (best == 0) source = hit.Group + "资料";
         }
 
-        // Some older notes include literal commit IDs in prose. Keep the source label and
-        // the normal summary in that case, without modifying the source or its search index.
+        // 一些旧记录的正文含有提交 ID。此时保留来源标签，显示常规摘要，
+        // 不修改原文或搜索索引。
         if (Regex.IsMatch(preview, @"\b[0-9a-fA-F]{7,64}\b"))
         {
             if (source == "") source = hit.Group + "资料";

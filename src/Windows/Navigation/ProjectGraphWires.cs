@@ -8,8 +8,8 @@ using static GameProducerWorkbench.Ui;
 
 namespace GameProducerWorkbench;
 
-// A directed rail records chronology. Dashed, undirected connections relate
-// the selected record and its summaries. All points use the cards' coordinates.
+// 用带箭头的主线表示时间顺序，用无箭头的虚线连接选中记录及其摘要。
+// 所有连接点都使用卡片的坐标系。
 internal sealed class ProjectGraphWires : Canvas
 {
     private const string Accent = "Focus";
@@ -72,8 +72,8 @@ internal sealed class ProjectGraphWires : Canvas
         Port(bottom, Accent);
     }
 
-    // A single rounded rail with T junctions avoids overprinting four lines
-    // at the hub. The same construction collects all rounds in the full view.
+    // 在圆角主线上使用 T 形接点，避免四条线在中心重叠。
+    // 显示全部轮次时也用这种连线方式。
     internal void Fork(Point hub, IReadOnlyList<double> targets, double end)
     {
         if (targets.Count == 0) return;

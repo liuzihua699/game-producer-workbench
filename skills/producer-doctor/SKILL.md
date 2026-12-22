@@ -1,6 +1,6 @@
 ---
 name: producer-doctor
-description: Run an explicitly requested offline check of the Windows workbench, current project setup, Blender, or Tripo configuration. Route questions and invalid input to Producer Ask.
+description: 仅在用户明确要求检查时，按指定范围离线核对 Windows 工作台、当前项目的接入情况、Blender 或 Tripo 的本机配置，包括相关 MCP 设置。提问和无效输入交给 Producer Ask 只读答复。
 ---
 
 # Producer Doctor

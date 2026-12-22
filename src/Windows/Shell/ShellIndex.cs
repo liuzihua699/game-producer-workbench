@@ -37,8 +37,8 @@ internal sealed class ShellJob
             "cancelled" => ("已取消", "gray", "x"),
             _ => ("未标注", "gray", "help")
         };
-        // A finished task and a retained change are separate facts. Only a unanimous
-        // set of current game changes supports one outcome for the whole task.
+        // 任务是否完成和变更是否保留分别判断。只有当前关联的游戏变更结论一致，
+        // 才能为整项任务标注统一结果。
         string outcome = "";
         if (State == "done" && !ShellIndex.IsMaintenance(row))
         {
@@ -56,7 +56,7 @@ internal sealed class ShellJob
         ListTone = outcome == "" ? Tone : "orange";
         People = index.Participants[Id].ToArray();
         Reports = index.Reports[Id].ToArray();
-        // With identical timestamps the later ledger entry wins. Keep parallel assignments separate.
+        // 时间戳相同时，以台账中靠后的记录为准。并行分工仍分别处理。
         Latest = Reports.Reverse().DistinctBy(r => (ShellIndex.Field(r, "role"), ShellIndex.Field(r, "agent")))
             .OrderByDescending(r => ShellIndex.Time(r)).ToArray();
         At = ShellIndex.Rows(row, "history").Concat(Latest).Select(r => ShellIndex.Time(r))
@@ -99,7 +99,7 @@ internal sealed record ShellEntry(string Group, string Icon, string Label, strin
     string Route, string Preview, string Text, IEnumerable<(string Source, string Value)> Excerpts,
     bool Maintenance = false, bool Archived = false, MemoryStatus? Memory = null);
 
-/// <summary>One read-only index per loaded revision. Host polling never rebuilds it.</summary>
+/// <summary>每个已加载的修订版本只有一份只读索引，宿主轮询时不重建。</summary>
 internal sealed class ShellIndex
 {
     internal readonly JsonObject Data;
@@ -159,7 +159,7 @@ internal sealed class ShellIndex
         "working" => "处理中", "review" => "复核中", "waiting" => "等待中", "paused" => "已暂停",
         "done" => "已交回", _ => ""
     };
-    // Keep both display and scheduling in sync with service/state.py::_report_label.
+    // 回报的状态显示和刷新时间都要与 service/state.py::_report_label 保持一致。
     internal static DateTimeOffset? ReportExpiry(JsonObject report) =>
         Field(report, "phase") is "working" or "review" or "waiting" ? Time(report).AddMinutes(15) : null;
 
@@ -188,7 +188,7 @@ internal sealed class ShellIndex
                 && Matches(e.SearchText + " " + e.Group, terms))
             .GroupBy(e => e.Route);
 
-    // Exact IDs must still win when a game document mentions an archived maintenance task.
+    // 即使游戏文档提到已归档的维护任务，也优先返回 ID 完全匹配的条目。
     internal static ShellEntry[] Find(ShellEntry[] entries, string group, string[] terms)
     {
         int Score(ShellEntry entry) => terms.Sum(term =>
@@ -205,7 +205,7 @@ internal sealed class ShellIndex
 
     private IEnumerable<ShellPending> Waiting()
     {
-        // A pending discussion and its linked queued task are one item, not two decisions.
+        // 待讨论记录及其关联的待安排任务合并为一项待办。
         var queued = Jobs.Where(t => t.State == "queued").ToArray();
         foreach (var row in LiveRecords.Where(r => Field(r, "kind") is "discussion" or "decision"))
         {
@@ -213,8 +213,8 @@ internal sealed class ShellIndex
             if (!state.StartsWith('待') && !state.StartsWith("等待", StringComparison.Ordinal)) continue;
             if (row["tasks"] is JsonArray { Count: > 0 } ids)
             {
-                // Preserve the original discussion in history. Only remove it from
-                // pending work when every reference can be verified as terminal.
+                // 历史记录中保留原讨论。只有确认全部关联任务都已完成或取消，
+                // 才能将这项讨论从待办中移除。
                 var linked = ids.Select(id => ById.GetValueOrDefault(id?.ToString() ?? "")).ToArray();
                 if (linked.All(job => job?.State is "done" or "cancelled")) continue;
                 if (linked.Any(job => job is { State: "queued", ForDiscussion: true })) continue;
@@ -270,7 +270,7 @@ internal sealed class ShellIndex
         }
     }
 
-    // Full-text search includes the ledger. Previews use only human-readable fields, one at a time.
+    // 全文搜索覆盖整个台账，预览每次只显示一个便于阅读的字段。
     private static IEnumerable<(string Source, string Value)> Fields(JsonObject row, string source, params string[] keys)
     {
         foreach (string key in keys)

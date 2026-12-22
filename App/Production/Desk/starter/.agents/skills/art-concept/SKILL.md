@@ -1,6 +1,6 @@
 ---
 name: art-concept
-description: Prepare or revise game concept art for characters, costumes, props, and scenes. Define proportions, reference views, parts, and visual acceptance criteria.
+description: 为游戏角色、服装、道具和场景准备或修改原画，明确比例、参考视图、部件拆分和视觉验收标准。
 ---
 
 # Art Concept

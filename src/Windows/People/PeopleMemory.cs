@@ -69,7 +69,7 @@ internal sealed partial class PeopleView
         Button clear = null!;
         clear = Named(Ui.Button("清除筛选", Reset), "clear-filters", "清除筛选");
 
-        // Keep the existing controls and IME composition while the search moves to a second row.
+        // 搜索框移到第二行时复用原控件，保留输入法中尚未提交的文字。
         var bar = Columns(0, -1, 0);
         bar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         bar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

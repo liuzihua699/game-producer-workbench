@@ -1,6 +1,6 @@
 ---
 name: producer-discuss
-description: Discuss a specific game idea when requested. Assess options, record tradeoffs, and keep unresolved decisions open without starting production.
+description: 应用户要求讨论具体的游戏创意，比较可行方案、记录取舍，保留尚未决定的问题。讨论阶段不启动制作。
 ---
 
 # Producer Discuss

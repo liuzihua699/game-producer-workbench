@@ -13,8 +13,8 @@ using System.Windows.Threading;
 
 namespace GameProducerWorkbench;
 
-// ProofAsync shares its worker with foreground previews and the state reader. Never
-// queue a page of files. Pick one visible cover after scrolling or typing settles.
+// ProofAsync 与前台预览和状态读取共用工作进程，避免把整页文件都加入读取队列。
+// 等滚动或输入停止后，再选取一张可见的封面。
 internal sealed class ResultThumbnails
 {
     private sealed record Cover(Border Target, StudioProof File);
@@ -104,8 +104,8 @@ internal sealed class ResultThumbnails
         }
         catch (Exception)
         {
-            // A missing original or unsupported codec leaves the icon in place.
-            // Only the explicit preview command reports a read error to the user.
+            // 原件缺失或编解码器不受支持时，保留原来的图标。
+            // 只有用户主动预览时才提示读取错误。
         }
         finally
         {
@@ -118,8 +118,8 @@ internal sealed class ResultThumbnails
 
     private static BitmapSource? Decode(ProofData data, string digest)
     {
-        // Re-check this card's digest too. An ordinal in a newer manifest can
-        // be valid at the host and still identify a different original.
+        // 还要复核此卡片的文件摘要。新版清单中的序号即使在宿主端有效，
+        // 也可能已经指向另一份原件。
         if (data.Mime is not ("image/png" or "image/jpeg" or "image/webp")
             || data.Bytes.Length is 0 or > 32 * 1024 * 1024
             || !Convert.ToHexString(SHA256.HashData(data.Bytes)).Equals(digest, StringComparison.OrdinalIgnoreCase))
@@ -139,8 +139,8 @@ internal sealed class ResultThumbnails
         image.DecodePixelWidth = Math.Max(1, (int)(w * scale));
         image.DecodePixelHeight = Math.Max(1, (int)(h * scale));
         image.EndInit();
-        // A BitmapImage can retain its StreamSource after OnLoad. Keep only
-        // the reduced pixels and release the encoded original with this call.
+        // BitmapImage 在 OnLoad 后仍可能持有 StreamSource。
+        // 这里只保留缩小后的像素数据，并在本次调用中释放原件的编码数据。
         var pixels = new WriteableBitmap(image);
         pixels.Freeze();
         return pixels;

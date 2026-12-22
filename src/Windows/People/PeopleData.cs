@@ -53,7 +53,7 @@ internal sealed partial class PeopleView
         .ThenByDescending(r => Field(r, "kind") == "memory" ? Field(r, "date") : "", StringComparer.Ordinal)
         .ThenByDescending(r => Time(r, "updatedAt")).ThenByDescending(r => Field(r, "id"), StringComparer.Ordinal);
 
-    // Assignments come exclusively from participation. An activity without one is still visible, never a new owner.
+    // 分工只以 participation 为准。未分配任务的回报仍可见，但不能据此新增负责人。
     private sealed class Work(JsonObject task, JsonObject[] assignments, JsonObject[] reports)
     {
         internal readonly JsonObject Task = task;
@@ -92,7 +92,7 @@ internal sealed partial class PeopleView
             Id = Field(role, "id");
             Title = Field(role, "name");
             Assignments = Rows(data, "participation").Where(p => Field(p, "role") == Id).ToArray();
-            // Ledger order breaks ties at equal times. Keep concurrently reported agents independent.
+            // 时间相同时以台账中靠后的记录为准。多个代理同时回报时分别记录。
             Activity = Rows(data, "activity").Where(r => Field(r, "role") == Id)
                 .Reverse().OrderByDescending(r => Time(r)).ToArray();
             var parts = Assignments.ToLookup(p => Field(p, "task"));

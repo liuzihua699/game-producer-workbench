@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace GameProducerWorkbench;
 
-/// <summary>Lists are destinations. Following a reference only replaces the reader.</summary>
+/// <summary>列表是导航目标。沿引用跳转时只替换阅读器内容。</summary>
 internal static class DeskRoutes
 {
     internal static readonly (string Route, string Name, string Icon)[] Primary =
@@ -48,8 +48,8 @@ internal sealed class DeskHistory
     internal string Current { get; private set; } = "home";
     internal bool CanGoBack => _pages.Count != 0 || Current != "home";
 
-    // Filters within a tab do not create extra stops. Returning to a tab already in
-    // the trail removes the intervening loop, including a deliberate return home.
+    // 在同一页签内筛选不增加历史记录。返回访问过的页签时，
+    // 移除中间的访问记录，主动返回首页时也一样。
     private static string Tab(string route) => route == "tasks/waiting" ? route : DeskRoutes.Split(route).Page;
 
     internal void Go(string route)
@@ -59,8 +59,8 @@ internal sealed class DeskHistory
             int previous = _pages.FindLastIndex(p => Tab(p) == Tab(route));
             if (route == "home") _pages.Clear();
             else if (previous >= 0) _pages.RemoveRange(previous, _pages.Count - previous);
-            // Search, a live shortcut or --view may enter maintenance without ever
-            // visiting Archive. The explicit exit must not lead straight back in.
+            // 搜索、快捷入口或 --view 都能绕过归档页直接进入维护区。
+            // 主动退出维护区后，按返回键不应立即回到维护区。
             else if (route == "archive" && DeskRoutes.InMaintenance(Current))
                 _pages.RemoveAll(DeskRoutes.InMaintenance);
             else _pages.Add(Current);

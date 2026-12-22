@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Develop"
-  short_description: "Coordinate approved development and review"
+  short_description: "按已批准的范围分配开发任务，组织实施、独立评审和验收。"
   default_prompt: "$producer-develop"

@@ -1,6 +1,6 @@
 ---
 name: art-pipeline
-description: Plan and track production of a game art asset, including roles, parts, optional Tripo and Blender work, costs, evidence, revisions, and approval.
+description: 规划并跟踪游戏美术资产的制作，划分岗位和部件，按需安排 Tripo 和 Blender 工序，记录费用、验收证据、修订及批准情况。
 ---
 
 # Art Pipeline

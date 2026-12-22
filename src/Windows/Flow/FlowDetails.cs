@@ -66,7 +66,7 @@ internal sealed partial class FlowView
         Replace(panelHeader, TitleStrip(title));
 
         var body = new StackPanel { Margin = new Thickness(23, 20, 23, 25) };
-        // Let the page stretch, but keep paragraphs readable on maximized windows.
+        // 页面可随窗口拉伸，最大化时仍需限制段落宽度，方便阅读。
         var page = new Grid();
         ColumnsOf(page, Star);
         page.ColumnDefinitions[0].MaxWidth = 836;
@@ -191,8 +191,8 @@ internal sealed partial class FlowView
             return;
         }
 
-        // Only creation and start use immutable fields from the task definition.
-        // The projected task result can belong to a different review round.
+        // 只有创建和开始这两个步骤使用任务定义中的固定字段。
+        // 任务当前显示的结果可能来自另一轮复核。
         var item = steps[step];
         string action = S(item, "action");
         string timeLabel = action switch
@@ -227,7 +227,7 @@ internal sealed partial class FlowView
             case "cancel":
                 DecisionText(body, action == "block" ? "暂停原因" : "取消原因", item, "reason");
                 break;
-            // A resume event records only its time. It cannot supply an intervening report.
+            // 恢复事件只记录时间，不能用它补出期间的回报。
         }
     }
 

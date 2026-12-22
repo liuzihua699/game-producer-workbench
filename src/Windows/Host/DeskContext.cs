@@ -15,7 +15,7 @@ public sealed class DeskContext
     public Action<string> Copy { get; }
     public Action<string> Notify { get; }
     public Dictionary<string, string> Memory { get; }
-    // Use the current section for browsing and the full snapshot to resolve references.
+    // 浏览时使用当前分区，解析引用时使用完整快照。
     private readonly JsonObject? _view;
     public JsonObject Data => _view ?? Session.State;
     public JsonObject AllData => Session.State;

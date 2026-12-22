@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Proposal"
-  short_description: "Draft a version plan for review and approval"
+  short_description: "把游戏想法整理成版本提案，列明范围、里程碑、风险和验收标准。"
   default_prompt: "$producer-proposal"

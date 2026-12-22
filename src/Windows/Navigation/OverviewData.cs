@@ -8,8 +8,8 @@ using static GameProducerWorkbench.OverviewData;
 
 namespace GameProducerWorkbench;
 
-// The graph follows the ledger's history. A version number can be used on more than one
-// iteration, including an abandoned attempt. Only record IDs identify a round.
+// 按台账中的历史记录绘图。不同轮次的迭代可以共用版本号，包括已放弃的尝试。
+// 只有记录 ID 能唯一标识一个轮次。
 internal sealed record OverviewScope(string Id, string Title, string Version, string State,
     DateTime Date, ShellJob[] Jobs, JsonObject[] Records, bool Milestone = false)
 {
@@ -79,7 +79,7 @@ internal sealed class OverviewData
             return;
         }
 
-        // The portfolio supplies the same current version as the project switcher.
+        // 当前版本取自项目汇总数据，与项目切换栏保持一致。
         var studio = data.Data["studio"] as JsonObject;
         var summary = studio == null ? null :
             Rows(studio, "projects").FirstOrDefault(p => Id(p) == Field(studio, "activeId"));
@@ -96,8 +96,8 @@ internal sealed class OverviewData
         var linked = Strings(row, "links").ToHashSet();
         var children = All.Records.Where(r => Field(r, "iteration") == key).ToArray();
         var ids = Strings(row, "tasks").Concat(children.SelectMany(r => Strings(r, "tasks"))).ToHashSet();
-        // Match a complete leading milestone ID, never a substring of a different ID or
-        // of a release number. Cross-referenced older decisions cannot import older jobs.
+        // 只匹配开头完整的里程碑 ID，避免误匹配其他 ID 或版本号中的片段。
+        // 交叉引用旧决定时，不把旧任务带入当前轮次。
         var jobs = All.Jobs.Where(j => ids.Contains(j.Id) || j.Stage.Split(' ', '·').FirstOrDefault() == key).ToArray();
         ids.UnionWith(jobs.Select(j => j.Id));
         var records = All.Records.Where(r => Field(r, "iteration") == key || linked.Contains(Id(r))
@@ -123,8 +123,8 @@ internal sealed class OverviewData
     internal JsonObject[] Members(OverviewScope scope) => scope == All ? _roles :
         _roles.Where(role => scope.Jobs.Any(job => Participates(job, Id(role)))).ToArray();
 
-    // Both the graph and the results page group by submission, followed by
-    // changes whose referenced tasks are outside this scope.
+    // 总览图和成果页都先按提交成果的任务分组，
+    // 再单独收集关联任务不在当前范围内的变更。
     internal static OverviewResult[] Results(OverviewScope scope) =>
         Entries(scope).OrderByDescending(e => e.At).ToArray();
 
@@ -146,8 +146,8 @@ internal sealed class OverviewData
             yield return new(null, [change], []);
     }
 
-    // These are explicit "all" links. Old search terms and status filters would hide
-    // valid entries from the selected round. Keep unrelated views and reader state intact.
+    // “全部”链接要显示所选轮次的所有条目，需清除旧搜索词和状态筛选。
+    // 其他视图和阅读器的状态保持不变。
     internal static void OpenList(DeskContext ctx, string route, string scope = "")
     {
         string prefix = route switch
@@ -186,8 +186,8 @@ internal sealed record OverviewResult(ShellJob? Job, JsonObject[] Changes, Studi
     }
 }
 
-// Do not resolve a local path or request any bytes here. Reuse the task reader's existing
-// manifest validation, MIME handling and Esc behaviour when an original is requested.
+// 此处不解析本地路径，也不请求文件内容。查看原件时，
+// 复用任务阅读器的清单校验、MIME 处理和 Esc 按键逻辑。
 internal sealed record StudioProof(ShellJob Job, int Index, string Path, string Digest, string Status)
 {
     internal string Name => Path[(Path.LastIndexOf('/') + 1)..];

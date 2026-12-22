@@ -27,8 +27,8 @@ internal sealed partial class PeopleView
     internal PeopleView(DeskContext ctx)
     {
         _ctx = ctx;
-        // The same role can be reached through a game entry or an archived maintenance task.
-        // Keep its filters and open handoff separate so one view never replaces the other.
+        // 同一岗位可从游戏条目或已归档的维护任务进入。
+        // 两个视图分别保存筛选条件和交接摘要的展开状态，避免相互覆盖。
         _maintenance = ctx.Page == "role" && Rows(ctx.Data, "tasks").Any(t => Flag(t, "maintenance"))
             && !Rows(ctx.Data, "tasks").Any(t => !Flag(t, "maintenance"));
         _prefix = (_maintenance ? "people.maintenance." : "people.") + ctx.Route + ".";
@@ -193,7 +193,7 @@ internal sealed partial class PeopleView
         return area;
     }
 
-    // The same controls survive filtering and window resizing, keeping keyboard focus and IME composition.
+    // 筛选或调整窗口大小时复用控件，保留键盘焦点和输入法中尚未提交的文字。
     private sealed class Tabs
     {
         private readonly Dictionary<string, Action<bool>> _mark = new();

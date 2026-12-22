@@ -55,8 +55,8 @@ internal sealed class ShellOverview : Grid
         _map.BlankClicked += () => TryEscape();
         Highlight();
         Resources["desk.try-escape"] = new Func<bool>(TryEscape);
-        // Each project session owns its dictionary. Rebuild the selected branch
-        // from this revision without stealing focus from the shell or reader.
+        // 每个项目会话独享一份字典。按当前版本重建所选分支时，
+        // 保留主窗口或阅读器中原有的焦点。
         if (context.Memory.TryGetValue("overview.branch", out var branch)
             && branch is "tasks" or "discussions" or "results" or "team")
             ShowBranch(branch, false);
@@ -159,8 +159,8 @@ internal sealed class ShellOverview : Grid
 
     private void SizePanel(double width)
     {
-        // Keep the graph live next to its inspector. Only the narrowest window
-        // needs an overlay; a click in the exposed canvas still dismisses it.
+        // 详情面板与图表并排显示，图表保持可操作。
+        // 仅在窗口极窄时才覆盖图表，点击露出的画布仍可收起面板。
         bool overlay = width < 730 && _branch.Length > 0;
         _shade.Visibility = overlay ? Visibility.Visible : Visibility.Collapsed;
         _map.IsEnabled = !overlay;

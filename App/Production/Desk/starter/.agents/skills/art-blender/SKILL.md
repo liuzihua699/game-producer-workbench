@@ -1,6 +1,6 @@
 ---
 name: art-blender
-description: Inspect approved GLB copies in local Blender for the current game. Check assembly, mesh, UVs, materials, and rigging, and prepare review renders and handoffs offline.
+description: 用本机 Blender 离线检查当前游戏获准使用的 GLB 副本，核对部件装配、网格、UV、材质和骨骼绑定，渲染评审用图并准备交接资料。
 ---
 
 # Art Blender

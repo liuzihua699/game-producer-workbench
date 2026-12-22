@@ -1,6 +1,6 @@
 ---
 name: producer-handoff
-description: Prepare a requested local game handoff. Verify the version, tasks, evidence, and applicable project memory, then report risks and open decisions.
+description: 应用户要求准备游戏项目的本地交接。核对版本、任务、验收证据和相关项目记忆，说明剩余风险及待决事项。
 ---
 
 # Producer Handoff

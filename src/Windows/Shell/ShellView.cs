@@ -73,8 +73,8 @@ internal static class ShellView
         Background = Brush(Line), Width = vertical ? 1 : double.NaN, Height = vertical ? double.NaN : 1
     };
 
-    // Keep status and identifiers readable. Only the subject may give way to
-    // ellipsis, and the corresponding button provides its full accessible name.
+    // 状态和编号必须完整显示。只有标题可以用省略号截断，
+    // 对应按钮的无障碍名称应包含完整标题。
     internal static Grid ListRow(string title, FrameworkElement leading, FrameworkElement trailing, bool bold = false)
     {
         var row = Columns(0, -1, 0);

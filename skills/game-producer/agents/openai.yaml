@@ -1,4 +1,4 @@
 interface:
   display_name: "Game Producer"
-  short_description: "Take over production for the current game"
+  short_description: "接手当前游戏的制作工作，梳理进度、待办事项和下一步安排。"
   default_prompt: "$game-producer"

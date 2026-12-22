@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace GameProducerWorkbench;
 
-// These are the only three values that cross the boundary to the user's local profile.
+// 只从本机用户配置中读写主题、字体和字号。
 internal sealed record DeskAppearance(
     [property: JsonPropertyName("theme")] string Theme,
     [property: JsonPropertyName("font")] string Font,
@@ -24,7 +24,7 @@ internal sealed record DeskAppearance(
 
     private static (string, string)[] AvailableFonts()
     {
-        // Never use an arbitrary font name (or font URI) from a preferences file.
+        // 只允许使用受支持的字体，不能直接采用偏好文件指定的任意字体名或字体 URI。
         (string Key, string Name)[] supported =
         [
             ("Microsoft YaHei UI", "微软雅黑 UI"), ("Microsoft YaHei", "微软雅黑"),
@@ -55,11 +55,11 @@ internal sealed record DeskAppearance(
             if (folder.Length == 0) return null;
             file = Path.Combine(folder, "GameProducerWorkbench", "appearance.json");
         }
-        // A bad override must never fall back to the real profile or a network location.
+        // 自定义路径无效时，禁止回退到用户实际配置或网络路径。
         if (file.Length < 4 || !char.IsAsciiLetter(file[0]) || file[1] != ':' || !Path.IsPathFullyQualified(file)
             || file.AsSpan(2).Contains(':') || !file.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) return null;
         file = Path.GetFullPath(file);
-        // An accidental override pointing at a ledger or a task must never replace it.
+        // 即使自定义路径误指向台账或任务文件，也不能覆盖原件。
         if (!string.Equals(Path.GetFileName(file), "appearance.json", StringComparison.OrdinalIgnoreCase)) return null;
         if (new DriveInfo(Path.GetPathRoot(file)!).DriveType is not (DriveType.Fixed or DriveType.Removable)) return null;
         for (FileSystemInfo? item = new FileInfo(file); item != null;

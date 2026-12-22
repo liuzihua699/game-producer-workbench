@@ -1,6 +1,6 @@
 ---
 name: producer-workbench
-description: Manage production records for the current registered game. Use for discussions, proposals, approvals, assignments, changes, progress reports, project memory, and handoffs.
+description: 管理当前已登记游戏的制作记录。登记讨论、提案、批准事项、任务分工、变更和进展，维护项目记忆，整理交接资料。
 ---
 
 # Producer Workbench

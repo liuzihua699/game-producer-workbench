@@ -18,6 +18,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "App"
 TOOL = "Production/Art/EnableArt.py"
+MENU = "Production/Tools/UpdateSkills.py"
 STUDIO = "Production/Desk/studio.py"
 ART = "Production/Desk/art.py"
 BOARD = "Production/Tools/board.py"
@@ -34,6 +35,8 @@ RELEASES = {
               "f01e1ce23217096cd3db21a85a37aa6f4d17a07cbd9a736cc683377700a26a90"),
     "1.2.1": ("ad0d8e665344378fe9e14997b5f7b439481653da",
               "8c67d99f38597df03de6a126971b5c8b4cbf5ce653e944505a74abed56a2f6ac"),
+    "1.3.0": ("9655c3f2a331bd2db71bd0a8db0afd3db47f2c80",
+              "14b1ed2b5c3fc28a3f16a662d1ed94e497b2b8afe4285a5fa608c9ca864e2d7b"),
 }
 
 
@@ -82,14 +85,22 @@ class UpgradeTests(unittest.TestCase):
             names.update(tool["LEGACY_ART"])
             names.add(TOOL)
             self.assertEqual(len(names), 54)
+        paths = ["App/Production"]
+        if version == "1.3.0":
+            names = {name for name in names if "/producer-help/" not in name}
+            names.update((MENU, "skills/producer-ask/SKILL.md", "skills/producer-ask/agents/openai.yaml"))
+            paths.append("skills/producer-ask")
+            self.assertEqual(len(names), 55)
         commit, seal = RELEASES[version]
         variable = "WORKBENCH_TEST_V" + version.replace(".", "") + "_APP"
         source = os.environ.get(variable)
+        if not source and os.environ.get("WORKBENCH_TEST_RELEASES"):
+            source = Path(os.environ["WORKBENCH_TEST_RELEASES"]) / version / "App"
         if not source:
             if not shutil.which("git") or not (ROOT / ".git").exists():
                 self.skipTest(f"需要本地 {version} 提交或 {variable}")
             git = ["git", "-C", str(ROOT)]
-            archive = subprocess.run([*git, "archive", "--format=zip", commit, "App/Production"],
+            archive = subprocess.run([*git, "archive", "--format=zip", commit, *paths],
                                      capture_output=True, timeout=30)
             if archive.returncode:
                 # 只有明确缺少旧提交时才能跳过。Git 配置、权限或归档故障必须使回归失败。
@@ -104,20 +115,27 @@ class UpgradeTests(unittest.TestCase):
         app = self.home / ("原版 " + version) / "App"
         actual = hashlib.sha256()
         for name in sorted(names):
-            rel = name if name.endswith(".py") else "Production/Desk/starter/" + name
-            data = (Path(source) / rel).read_bytes() if source else payload[rel]
+            global_skill = name.startswith("skills/")
+            rel = name if global_skill or name.endswith(".py") else "Production/Desk/starter/" + name
+            if source:
+                folder = Path(source).parent if global_skill else Path(source)
+                data = (folder / rel).read_bytes()
+            else:
+                data = payload[rel]
             actual.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
             expected = pins if version == "1.0.0" else tool["LEGACY_ART"]
+            if version == "1.3.0":
+                expected = tool["ART_130"] | tool["PRODUCER_130"]
             if name in expected:
                 self.assertEqual(hashlib.sha256(data).hexdigest(), expected[name], name)
-            path = app / rel
+            path = (app.parent if global_skill else app) / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         self.assertEqual(actual.hexdigest(), seal)
         (app.parent / "VERSION").write_bytes(version.encode())
         return app
 
-    def test_100_to_130_keeps_user_data_and_can_restore_after_real_art_init(self):
+    def test_100_to_131_keeps_user_data_and_can_restore_after_real_art_init(self):
         original = self.original_app()
         project = self.init(original)
         other = self.home / "另一款"
@@ -136,7 +154,7 @@ class UpgradeTests(unittest.TestCase):
         proof.write_bytes(b"immutable")
         before = snapshot(self.home)
         report = self.upgrade()
-        self.assertEqual(report["version"], "1.3.0")
+        self.assertEqual(report["version"], "1.3.1")
         self.assertEqual(report, self.upgrade("--check"))
         self.assertEqual(report["project"]["id"], project["id"])
         self.assertEqual(report["state"], "ready")
@@ -178,15 +196,28 @@ class UpgradeTests(unittest.TestCase):
 
     def test_real_legacy_backups_and_pristine_projects(self):
         original = self.original_app()
-        for i, version in enumerate(("1.1.0", "1.2.0", "1.2.1")):
+        previous = self.original_app("1.3.0")
+        for i, version in enumerate(("1.1.0", "1.2.0", "1.2.1", "1.3.0")):
             with self.subTest(version=version):
-                old = self.original_app(version)
+                old = previous if version == "1.3.0" else self.original_app(version)
                 pristine = self.home / ("原装 " + version)
                 self.init(old, game=pristine, key=f"TN{i}")
                 before = snapshot(pristine)
                 report = self.upgrade("--apply", cwd=pristine)
                 self.assertEqual((report["state"], report["kept"]), ("unchanged", []))
                 self.assertEqual(snapshot(pristine), before)
+                backups = []
+                if version != "1.3.0":
+                    backups.append(json.loads(self.call(previous / MENU, "--apply", cwd=pristine))["backup"])
+                updated = json.loads(self.call(APP / MENU, "--apply", cwd=pristine))
+                self.assertEqual((updated["fromVersion"], len(updated["changes"])), ("1.3.0", 22))
+                backups.append(updated["backup"])
+                for key in reversed(backups):
+                    undo = json.loads(self.call(APP / MENU, "--rollback", key, cwd=pristine))
+                    self.assertEqual(undo["state"], "rolled-back")
+                restored = snapshot(pristine)
+                self.assertEqual({k: v[0] for k, v in restored.items() if not k.startswith("Work/")},
+                                 {k: v[0] for k, v in before.items()})
 
                 self.game = self.home / ("美术升级 " + version)
                 self.init(original, key=f"TT{i}")
@@ -206,6 +237,94 @@ class UpgradeTests(unittest.TestCase):
                 for name in originals:
                     self.assertEqual(after[name][0], originals[name][0], name)
                 self.assertTrue(set(result["add"]).isdisjoint(after))
+
+    def test_130_menu_then_131_and_reverse_restores_originals(self):
+        original = self.original_app()
+        previous = self.original_app("1.3.0")
+        for i, version in enumerate(RELEASES):
+            with self.subTest(art=version):
+                self.game = self.home / ("连续更新 " + version)
+                self.init(original, key=f"TK{i}")
+                if i == 1:
+                    (self.game / "Production/Start.md").write_bytes(b"custom start")
+                pristine = snapshot(self.game)
+                if i:
+                    art = previous if version == "1.3.0" else self.original_app(version)
+                    art_key = json.loads(self.call(art / TOOL, "--apply"))["backup"]
+                first = json.loads(self.call(previous / MENU, "--apply"))
+                self.assertEqual((first["version"], first["state"]), ("1.3.0", "applied"))
+                installed = snapshot(self.game)
+                self.assertEqual(self.upgrade("--check")["state"], "unchanged" if i else "ready")
+                second = json.loads(self.call(APP / MENU, "--apply"))
+                self.assertEqual((second["fromVersion"], second["version"]), ("1.3.0", "1.3.1"))
+                self.assertEqual(len(second["changes"]), 22 if i else 12)
+                updated = snapshot(self.game)
+                self.call(APP / MENU, "--rollback", first["backup"], reject="拒绝回滚")
+                if i:
+                    self.call(APP / TOOL, "--rollback", art_key, reject="先还原技能")
+                self.assertEqual(snapshot(self.game), updated)
+                self.assertEqual(json.loads(self.call(APP / MENU, "--rollback", second["backup"]))["state"],
+                                 "rolled-back")
+                restored = snapshot(self.game)
+                for name, (data, _) in installed.items():
+                    self.assertEqual(restored[name][0], data, name)
+                for state in ("rolled-back", "unchanged"):
+                    result = json.loads(self.call(APP / MENU, "--rollback", first["backup"]))
+                    self.assertEqual(result["state"], state)
+                if i:
+                    self.assertEqual(self.upgrade("--rollback", art_key)["state"], "rolled-back")
+                restored = snapshot(self.game)
+                self.assertEqual({k: v[0] for k, v in restored.items() if not k.startswith("Work/")},
+                                 {k: v[0] for k, v in pristine.items()})
+
+    def test_recomputed_130_menu_backup_cannot_replace_custom_files(self):
+        self.init(self.original_app("1.2.1"))
+        previous = self.original_app("1.3.0")
+        result = json.loads(self.call(previous / MENU, "--apply"))
+        folder = self.game / "Work/Desk/skill-upgrades" / result["backup"]
+        for name in (".agents/skills/producer-develop/SKILL.md", ".agents/skills/art-tripo/agents/openai.yaml",
+                     "Production/Start.md"):
+            with self.subTest(path=name):
+                path = self.game / name
+                original = path.read_bytes()
+                path.write_bytes(b"custom")
+                record = json.loads((folder / "manifest.json").read_bytes())
+                record["changes"][name][1] = hashlib.sha256(path.read_bytes()).hexdigest()
+                raw = json.dumps(record, ensure_ascii=False, indent=2).encode() + b"\n"
+                key = hashlib.sha256(raw).hexdigest()[:32]
+                fake = folder.with_name(key)
+                shutil.copytree(folder, fake)
+                (fake / "manifest.json").write_bytes(raw)
+                before = snapshot(self.home)
+                self.call(APP / MENU, "--rollback", key, reject="备份")
+                self.assertEqual(snapshot(self.home), before)
+                path.write_bytes(original)
+        self.assertEqual(json.loads(self.call(APP / MENU, "--rollback", result["backup"]))["state"], "rolled-back")
+
+    def test_menu_first_then_separately_enable_art(self):
+        original = self.original_app()
+        previous = self.original_app("1.3.0")
+        for i, steps in enumerate((((APP, MENU), (APP, TOOL)),
+                                   ((previous, MENU), (APP, MENU), (APP, TOOL)),
+                                   ((previous, MENU), (APP, TOOL), (APP, MENU)),
+                                   ((previous, MENU), (previous, TOOL), (APP, MENU)))):
+            with self.subTest(order=i):
+                self.game = self.home / f"技能在先 {i}"
+                self.init(original, key=f"KA{i}")
+                pristine = snapshot(self.game)
+                keys = []
+                for app, tool in steps:
+                    result = json.loads(self.call(app / tool, "--apply"))
+                    self.assertEqual(result["state"], "applied")
+                    keys.append((tool, result["backup"]))
+                self.assertEqual(self.upgrade("--check")["state"], "unchanged")
+                self.assertEqual(json.loads(self.call(APP / MENU, "--check"))["state"], "unchanged")
+                for tool, key in reversed(keys):
+                    result = json.loads(self.call(APP / tool, "--rollback", key))
+                    self.assertEqual(result["state"], "rolled-back")
+                restored = snapshot(self.game)
+                self.assertEqual({k: v[0] for k, v in restored.items() if not k.startswith("Work/")},
+                                 {k: v[0] for k, v in pristine.items()})
 
     def test_legacy_menu_requires_a_complete_set_and_restore_before_art_rollback(self):
         self.init(self.original_app())
@@ -248,8 +367,8 @@ class UpgradeTests(unittest.TestCase):
         result = self.upgrade("--apply")
         folder = self.game / BACKUPS / result["backup"]
         record = json.loads((folder / "manifest.json").read_bytes())
-        self.assertEqual(record["version"], "1.3.0")
-        for version in ("1.0.0", "1.1.0", "1.2.0", "1.2.1"):
+        self.assertEqual(record["version"], "1.3.1")
+        for version in ("1.0.0", "1.1.0", "1.2.0", "1.2.1", "1.3.0"):
             record["version"] = version
             raw = json.dumps(record, ensure_ascii=False, indent=2).encode() + b"\n"
             key = hashlib.sha256(raw).hexdigest()[:32]
@@ -288,6 +407,27 @@ class UpgradeTests(unittest.TestCase):
                     self.assertEqual(snapshot(self.game), after)
                     path.write_bytes(data)
 
+    def test_newer_single_file_repair_preserves_existing_runtime_and_menus(self):
+        old = self.original_app("1.2.1")
+        previous = self.original_app("1.3.0")
+        for i, (base, menu, repair) in enumerate(((old, None, previous), (old, previous, APP),
+                                                  (old, APP, APP), (previous, None, APP))):
+            with self.subTest(case=i):
+                self.game = self.home / f"单项修复 {i}"
+                self.init(base, key=f"KR{i}")
+                if menu:
+                    self.assertEqual(json.loads(self.call(menu / MENU, "--apply"))["state"], "applied")
+                (self.game / ART).unlink()
+                before = snapshot(self.game)
+                result = json.loads(self.call(repair / TOOL, "--apply"))
+                self.assertEqual((result["replace"], result["add"]), ([], [ART]))
+                for state in ("rolled-back", "unchanged"):
+                    self.assertEqual(self.upgrade("--rollback", result["backup"])["state"], state)
+                after = snapshot(self.game)
+                self.assertFalse((self.game / ART).exists())
+                for name in before:
+                    self.assertEqual(before[name], after[name], name)
+
     def test_registered_root_archive_and_identity_are_required(self):
         self.init()
         copy = self.home / "副本"
@@ -308,8 +448,8 @@ class UpgradeTests(unittest.TestCase):
         app = self.home / "程序/App"
         shutil.copytree(APP / "Production", app / "Production")
         (app.parent / "VERSION").write_bytes(b"1.2.1")
-        self.call(app / TOOL, "--check", reject="1.3.0")
-        receipt = dict(schema=1, product="GameProducerWorkbench", version="1.3.0",
+        self.call(app / TOOL, "--check", reject="1.3.1")
+        receipt = dict(schema=1, product="GameProducerWorkbench", version="1.3.1",
                        files={"App/" + name: hashlib.sha256(entry[0]).hexdigest()
                               for name, entry in snapshot(app).items()})
         (app.parent / ".workbench-install.json").write_text(json.dumps(receipt), encoding="utf8")

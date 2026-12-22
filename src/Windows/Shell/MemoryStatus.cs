@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace GameProducerWorkbench;
 
-// Read only current records. Revision snapshots retain their original business state.
+// 只读取当前记录的状态。历史修订快照保留当时的业务状态。
 internal readonly record struct MemoryStatus(string Label, string Tone)
 {
     internal static readonly MemoryStatus Active = new("生效中", "green");
@@ -19,7 +19,7 @@ internal readonly record struct MemoryStatus(string Label, string Tone)
         if (ShellIndex.IsMaintenance(record) || ShellIndex.Archived(record)) return Archived;
         if (record["effective"]?.GetValue<bool>() == true) return Active;
 
-        // Only the service determines effectiveness. Keep distinct reasons for inactive records.
+        // 记忆是否生效由服务判定。未生效的记录要区分具体原因。
         string state = ShellIndex.Field(record, "state").Trim();
         return state switch
         {

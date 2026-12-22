@@ -1,4 +1,4 @@
 interface:
   display_name: "Art Pipeline"
-  short_description: "Plan art production and track reviews and costs"
+  short_description: "规划美术资产制作，安排分工，跟踪费用、评审和修订进度。"
   default_prompt: "$art-pipeline"

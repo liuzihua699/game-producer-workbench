@@ -11,7 +11,7 @@ namespace GameProducerWorkbench;
 
 internal sealed partial class FlowView
 {
-    // Index identifies the source entry. Anchor only places a reference on the diagram.
+    // Index 标识源条目，Anchor 只决定引用在图中的位置。
     private sealed record Node(Section Section, int Index, int Anchor, string Title, string Icon,
         string Tone, string Footer, string Tag);
     private readonly List<Node> nodes = [];
@@ -57,7 +57,7 @@ internal sealed partial class FlowView
             yield return new Node(Section.Reports, -1, start < 0 ? 0 : start, "岗位回报", "discussion",
                 "green", $"整项任务 · {count} 个岗位", $"{reports.Length} 条");
         }
-        // Each submission owns its own files, including superseded manifests.
+        // 每次送审都保留自己的文件清单，已被新清单替代的也不例外。
         for (int i = 0; i < steps.Length; i++)
             if (S(steps[i], "action") == "review" && Values(steps[i], "evidence").Length > 0)
                 yield return ProofNode(i, i);
@@ -248,7 +248,7 @@ internal sealed partial class FlowView
             chevron.Visibility = Visibility.Visible;
             if (compact)
             {
-                // Give the action, timestamp and counts priority over the affordance.
+                // 空间不足时先隐藏箭头，优先保留操作、时间和数量。
                 var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
                 title.Measure(unbounded);
                 tag.Measure(unbounded);

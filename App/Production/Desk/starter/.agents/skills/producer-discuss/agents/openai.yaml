@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Discuss"
-  short_description: "Discuss a game idea and record tradeoffs"
+  short_description: "讨论具体的游戏点子，比较方案，记录取舍和待定的问题。"
   default_prompt: "$producer-discuss"

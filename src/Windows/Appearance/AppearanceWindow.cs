@@ -148,7 +148,7 @@ internal sealed class AppearanceWindow : Window
 
     private static Border Miniature(DeskColors colors)
     {
-        // Draw a small window from the actual palette, independent of the active theme.
+        // 用待预览的实际配色绘制小窗口，不受当前主题影响。
         var window = RowsOf(10, -1);
         window.Height = 51;
         Put(window, new Border { Background = colors.Sample(Ui.TitleBar) });
@@ -201,7 +201,7 @@ internal sealed class AppearanceWindow : Window
             DialogResult = true;
             return;
         }
-        // Keep the window usable even when the local profile is read-only.
+        // 即使本机用户配置只读，窗口也应能正常使用。
         sessionOnly = true;
         note.Text = "未能保存到本机，可仅在本次使用";
         note.Foreground = Ui.Brush("#A54538");

@@ -15,7 +15,7 @@ from pathlib import Path
 TOOL = Path(__file__).absolute()
 APP = TOOL.parents[2]
 DESK = APP / "Production/Desk"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 BACKUPS = "Work/Desk/skill-upgrades"
 START = "Production/Start.md"
 SKILLS = ".agents/skills/"
@@ -36,6 +36,10 @@ LEGACY = {
 LEGACY_ART = "d33427a158f2e99d3e5f3380e1ad56b38a3add5b6b5876717a93a038d1b18040"
 LEGACY_START = {"9cfbb79c54cec7f921b7d4dd0d90aafefd79914027db1018556f7266f5f3ebb5",
                 "eebf7e15009116262079b76952834e57ec292a9b26d5ad1382302efd1fe00729"}
+# 1.3.0 首次允许单独更新项目技能。回滚旧备份时仍要按当时发行的整组文件核验。
+PRODUCER_130 = "ed81c52ad236786f88d52ae6af1df72089262ca57014c39e5b21e79da5832faa"
+ART_130 = "32138f222059cfec79c4c348a2c6474068ac927b75980c6bc0c65fed5ced7b2f"
+START_130 = "46e1c3687b2fad7126d29fa0ece0daee731d4d81cf0e44d165d6abae37de9b8f"
 
 
 def paths(skills):
@@ -119,33 +123,45 @@ def snapshot(root):
     return {name: read(root, name) for name in ALLOWED}
 
 
-def fingerprint(files, names):
-    return digest("".join(f"{name} {digest(files[name])}\n" for name in sorted(names)).encode())
+def hashes(files):
+    return {name: digest(data) for name, data in files.items()}
 
 
-def plan(before, target):
-    """1.0 可以未启用美术，也可以通过 EnableArt 单独装入整套新旧美术技能。"""
-    version = LEGACY.get(fingerprint(before, PRODUCER))
+def fingerprint(values, names):
+    return digest("".join(f"{name} {values[name]}\n" for name in sorted(names)).encode())
+
+
+def plan_hashes(before, target):
+    """1.0 可不启用美术，也可先更新制作人技能，再通过 EnableArt 单独安装整套美术技能。"""
+    producer = fingerprint(before, PRODUCER)
+    version = "1.3.0" if producer == PRODUCER_130 else LEGACY.get(producer)
     if not version:
         require(all(before[n] == target[n] for n in PRODUCER),
                 "producer 技能缺失、定制或版本冲突，请核对原装技能及 producer-help")
         version = VERSION
     art = any(before[n] is not None for n in ART_FILES)
+    optional_art = version in ("1.0.0", "1.3.0", VERSION)
     if art:
-        legacy = fingerprint(before, ART_FILES) == LEGACY_ART
-        modern = all(before[n] == target[n] for n in ART_FILES)
-        require((legacy and version != VERSION) or (modern and version in ("1.0.0", VERSION)),
+        menu = fingerprint(before, ART_FILES)
+        require((menu == LEGACY_ART and version in LEGACY.values())
+                or (menu == ART_130 and version in ("1.0.0", "1.3.0"))
+                or (optional_art and all(before[n] == target[n] for n in ART_FILES)),
                 "art 技能缺失、定制或版本冲突，请先核对整套美术技能")
     else:
-        require(version in ("1.0.0", VERSION), "缺少原版美术技能，请核对项目备份")
+        require(optional_art, "缺少原版美术技能，请核对项目备份")
     eligible = PRODUCER | (ART_FILES if art else set())
     kept = []
-    if digest(before[START]) in LEGACY_START:
+    if before[START] in LEGACY_START:
         eligible.add(START)
     elif before[START] != target[START]:
         kept.append(START)
-    changes = {n: (before[n], target[n]) for n in sorted(eligible) if before[n] != target[n]}
+    changes = {n: [before[n], target[n]] for n in sorted(eligible) if before[n] != target[n]}
     return version, changes, kept
+
+
+def plan(before, target):
+    version, changes, kept = plan_hashes(hashes(before), hashes(target))
+    return version, {n: (before[n], target[n]) for n in changes}, kept
 
 
 def save(path, data):
@@ -186,25 +202,37 @@ def restore_plan(root, project, target, before, key):
     require(raw and digest(raw)[:32] == key and read(folder, "complete") == b"ok\n",
             "缺少完整备份或清单校验失败")
     record = decode(raw)
-    require(isinstance(record, dict) and record.get("schema") == 1 and record.get("version") == VERSION
+    require(isinstance(record, dict) and type(record.get("schema")) is int and record["schema"] == 1
+            and record.get("version") in ("1.3.0", VERSION)
             and record.get("project") == project.id and isinstance(record.get("changes"), dict)
             and record["changes"] and record["changes"].keys() <= ALLOWED, "备份与当前项目或版本不符")
     marker = read(folder, "rolled-back")
     require(marker in (None, b"ok\n"), "回滚标记损坏")
-    originals = before.copy()
+    originals = hashes(before)
+    installed = originals.copy()
+    undo = {}
     for i, name in enumerate(sorted(record["changes"])):
         old = read(folder, f"{i}.before")
-        require(old and [digest(old), digest(target[name])] == record["changes"][name],
-                f"备份或目标版本校验失败，{name}")
-        require(before[name] == (old if marker else target[name]), f"项目文件已变化，拒绝回滚，{name}")
-        originals[name] = old
+        pair = record["changes"][name]
+        require(old and isinstance(pair, list) and len(pair) == 2 and digest(old) == pair[0]
+                and (pair[1] is None or isinstance(pair[1], str) and re.fullmatch("[0-9a-f]{64}", pair[1])),
+                f"备份原件或目标校验失败，{name}")
+        require(originals[name] == pair[0 if marker else 1], f"项目文件已变化，拒绝回滚，{name}")
+        originals[name], installed[name] = pair
+        undo[name] = before[name], old
 
     # 即使有人重写清单并重算编号，也必须能从整套原件推导出完全相同的更新。
-    version, changes, kept = plan(originals, target)
-    require(version == record.get("fromVersion") and stamps(changes) == record["changes"],
+    expected = hashes(target)
+    if record["version"] == "1.3.0":
+        require(fingerprint(installed, PRODUCER) == PRODUCER_130
+                and (all(installed[n] is originals[n] is None for n in ART_FILES)
+                     or fingerprint(installed, ART_FILES) == ART_130),
+                "备份目标与 1.3.0 原装技能不符，请先还原后续更新")
+        expected = installed | {START: START_130}
+    version, changes, kept = plan_hashes(originals, expected)
+    require(version == record.get("fromVersion") and changes == record["changes"],
             "备份不是原装技能的完整更新")
-    undo = {} if marker else {n: (new, old) for n, (old, new) in changes.items()}
-    return version, undo, kept
+    return version, {} if marker else undo, kept
 
 
 def commit(root, project, target, before, changes, key, rollback):

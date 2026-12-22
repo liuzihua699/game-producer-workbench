@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Workbench"
-  short_description: "Track decisions, tasks, progress, and handoffs"
+  short_description: "在工作台记录项目决策、任务分工和进展，整理变更与交接资料。"
   default_prompt: "$producer-workbench"

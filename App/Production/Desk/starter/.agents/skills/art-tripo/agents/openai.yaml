@@ -1,4 +1,4 @@
 interface:
   display_name: "Art Tripo"
-  short_description: "Plan Tripo work and track authorized cloud jobs"
+  short_description: "离线规划 Tripo 制作任务，获准后在限额内执行并跟踪云端任务。"
   default_prompt: "$art-tripo"

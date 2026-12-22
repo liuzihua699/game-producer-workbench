@@ -132,8 +132,8 @@ internal sealed partial class OverviewMap : Grid
         bool keepFocus = _rounds.IsKeyboardFocusWithin && _visible.ContainsKey(focused);
         _capacity = Math.Min(_data.Rounds.Length, capacity);
         int target = keepFocus && _selected == _data.All ? focused : Target;
-        // Identify manual pages by the first round, not an offset that drifts
-        // when records change. A narrower viewport must still show the selected round.
+        // 手动翻页后，按页首轮次定位，避免记录变化造成偏移。
+        // 视口变窄时，仍要让选中的轮次保持可见。
         int saved = _memory.TryGetValue("overview.first", out var first)
             ? Array.FindIndex(_data.Rounds, r => r.Id == first) : -1;
         _start = Math.Min(saved, _data.Rounds.Length - _capacity);
@@ -167,7 +167,7 @@ internal sealed partial class OverviewMap : Grid
         double mid = w / 2;
 
         _wires.Children.Clear();
-        // Keep focus and hit targets stable during changes to adjacent cards.
+        // 相邻卡片发生变化时，保持焦点和点击区域稳定。
         foreach (int i in _visible.Keys.Where(i => i < _start || i >= _start + _capacity).ToArray())
         {
             _rounds.Children.Remove(_visible[i]);

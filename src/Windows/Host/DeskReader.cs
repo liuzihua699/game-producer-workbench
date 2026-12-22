@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 namespace GameProducerWorkbench;
 
-// Only a trusted installation path enters the process arguments. Project selection
-// is transmitted as data over the private pipe, never as a directory.
+// 进程参数中只传入可信的安装路径。
+// 所选项目以数据形式经专用管道传递，不传项目目录。
 internal sealed class DeskReader(string runtimeRoot) : IDisposable
 {
     private readonly SemaphoreSlim _queue = new(1, 1);

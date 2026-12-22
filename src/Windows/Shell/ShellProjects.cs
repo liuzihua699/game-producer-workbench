@@ -178,7 +178,7 @@ public sealed partial class DeskShell
                 foreach (var (label, n, color) in values.Where(s => s.Count > 0))
                 {
                     int i = track.ColumnDefinitions.Count;
-                    // Keep even a single paused task visible among hundreds of closed ones.
+                    // 即使数百项已结束的任务中只有一项暂停，也要能看见暂停状态的色条。
                     track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(n, GridUnitType.Star), MinWidth = 5 });
                     Put(track, Spaced(new Border { Background = Brush(color), CornerRadius = new CornerRadius(2) },
                         i == 0 ? 0 : 2), i);

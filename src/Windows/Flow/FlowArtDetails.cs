@@ -99,8 +99,8 @@ internal sealed partial class FlowView
         Add(card, Body(Join(ArtAction(entry), details), 13, Colors(tone).Ink, true), 4);
         Add(card, Body(Join(Time(entry), "修订 " + S(entry, "rev")), 12, Muted), 3);
         if (S(entry, "note") != "") Add(card, Body(S(entry, "note")), 4);
-        // Historical files keep their original paths and digests only. Never
-        // ask the host for a new file using an obsolete submission number.
+        // 历史文件只保留原路径和摘要值。
+        // 禁止用已失效的送审编号向宿主请求新文件。
         foreach (var proof in Rows(entry, "evidence"))
         {
             Add(card, Body(S(proof, "path"), 12, Sub), 2);
@@ -127,8 +127,8 @@ internal sealed partial class FlowView
         Add(body, Box(card, Pale, 8, new Thickness(11)), 12);
     }
 
-    // The host issues a separate namespace of ordinals for verified art originals.
-    // A model may have an audited digest without a supported preview.
+    // 宿主为已核验的美术原件单独分配一组序号。
+    // 即使模型的摘要值已核验，也可能不支持预览。
     private static int? ArtPreviewIndex(JsonObject proof) =>
         S(proof, "status") == "ok" && S(proof, "path").Length > 0 && S(proof, "sha256").Length > 0 &&
         int.TryParse(S(proof, "previewIndex"), NumberStyles.None, CultureInfo.InvariantCulture, out int index) &&

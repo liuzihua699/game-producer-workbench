@@ -1,6 +1,6 @@
 ---
 name: art-tripo
-description: Plan Tripo asset work offline. Use for explicitly authorized Tripo jobs, including generation, texturing, retopology, rigging, export, and job tracking within approved limits.
+description: 离线规划 Tripo 美术资产制作。仅在用户明确授权后，按批准的范围和限额执行并跟踪云端任务，包括生成模型、制作贴图、重拓扑、骨骼绑定与导出。
 ---
 
 # Art Tripo

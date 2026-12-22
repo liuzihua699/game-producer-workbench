@@ -28,7 +28,7 @@ public sealed partial class DeskShell
         }
         else LeaveReader(_readerRoute);
 
-        // A role reached from a maintenance task should show the assignment the reader followed.
+        // 从维护任务进入岗位页时，应显示用户刚才查看的那项分工。
         _toolReader = DeskRoutes.Split(route).Page == "role" ? _toolReader : _views?.IsToolDetail(route) == true;
         _readerRoute = route;
         _readerLayer.Visibility = Visibility.Visible;
@@ -41,7 +41,7 @@ public sealed partial class DeskShell
         if (_readerRoute == null || (_views == null && _readerRoute != "guide")) return;
         var page = DeskRoutes.Split(_readerRoute).Page;
         if (page is "task" or "record") _toolReader = _views?.IsToolDetail(_readerRoute) == true;
-        // References on a task or a record may legitimately cross section boundaries.
+        // 任务和记录中的引用可以跨分区。
         var scope = page is "task" or "record" ? _views?.All :
             _toolReader ? _views?.Maintenance : _views?.Project;
         var context = Context(_readerRoute, scope);
@@ -63,8 +63,8 @@ public sealed partial class DeskShell
                 Put(bar, ToolLink("archive", "回到归档", "archive"), 2);
         }
 
-        // Replace the contents, leaving only one reader in the visual tree. The covered
-        // list is kept attached, so selections, expanded groups and scroll offsets survive.
+        // 只替换内容，确保可视化树中只有一个阅读器。被遮挡的列表仍留在树中，
+        // 以保留选中项、已展开的分组和滚动位置。
         if (_reader.Parent is Grid previous) previous.Children.Remove(_reader);
         var surface = RowsOf(0, 1, -1);
         Put(surface, Spaced(bar, 8, 4, 12, 4));
@@ -101,8 +101,8 @@ public sealed partial class DeskShell
         else RestoreLater(_page, original);
     }
 
-    // Called only on departure. A rebuild of the same reader must retain its
-    // open preview, and an external preview has no task scroll position to save.
+    // 只在离开阅读器时调用。重建同一阅读器时需保留已打开的预览，
+    // 外部预览则没有需要保存的任务滚动位置。
     private void LeaveReader(string route)
     {
         var (page, id) = DeskRoutes.Split(route);

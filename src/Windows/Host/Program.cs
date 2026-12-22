@@ -20,15 +20,15 @@ internal static class Program
         try
         {
             var (key, route) = Options(args);
-            // The executable's folder is the only installation root. A missing runtime must
-            // never cause a search up the directory tree or a fallback to a selected game.
+            // 只以可执行文件所在目录为安装根目录。若缺少运行时，
+            // 禁止向上搜索父目录，也不能改用所选游戏的目录。
             string root = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
             if (root.Length < 3 || root[1] != ':' ||
                 new DriveInfo(Path.GetPathRoot(root)!).DriveType is not (DriveType.Fixed or DriveType.Removable))
                 throw new DirectoryNotFoundException("请从本机安装目录打开制作人工作台。");
 
-            // Plain launches activate the existing window. Explicit project links get an
-            // independent session so they never replace what a user is already reading.
+            // 普通启动会激活已有窗口。通过指定项目的链接启动时，
+            // 单独创建会话，保留用户正在阅读的内容。
             using var activate = Activation(root, key, out bool first);
             if (!first)
             {

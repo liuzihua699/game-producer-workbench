@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Projects"
-  short_description: "Register, list, rename, archive, or relink local games"
+  short_description: "查看和接入本机游戏项目，也可改名、归档、恢复或重新关联目录。"
   default_prompt: "$producer-projects"

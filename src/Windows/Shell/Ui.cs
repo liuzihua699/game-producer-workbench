@@ -11,7 +11,7 @@ using System.Windows.Shapes;
 
 namespace GameProducerWorkbench;
 
-/// <summary>Local presentation primitives. No project content is interpreted as markup.</summary>
+/// <summary>本地界面基础组件。禁止将项目内容解析为标记语言。</summary>
 public static class Ui
 {
     internal const string Ink = "#19232E", Secondary = "#495D6C", Muted = "#5B707C",
@@ -27,14 +27,14 @@ public static class Ui
     {
         if (!Colors.TryGetValue(hex, out var brush))
         {
-            // Existing window chrome and open overlays hold these same brush instances.
+            // 窗口标题栏、边框和已打开的浮层共用这些画刷实例。
             brush = palette.Sample(hex);
             Colors.Add(hex, brush);
         }
         return brush;
     }
 
-    // The original layouts use a 13 DIP body. Keep the hierarchy as the reader steps up.
+    // 原布局的正文字号为 13 DIP。放大字号时保持各级文字的大小差异。
     public static double Size(double baseline) => baseline + appearance.Size - 13;
 
     private sealed class FontStep : DependencyObject
@@ -43,7 +43,7 @@ public static class Ui
             "Value", typeof(double), typeof(FontStep));
     }
 
-    // One source per size keeps prebuilt labels live without retaining any page or window.
+    // 每种字号共用一个绑定源，让已有标签同步更新，无需保留页面或窗口引用。
     public static void BindSize(FrameworkElement element, double baseline)
     {
         if (!Steps.TryGetValue(baseline, out var step))
@@ -70,7 +70,7 @@ public static class Ui
         return label;
     }
 
-    // Each drawing uses the same optical bounds on a 24-unit grid.
+    // 所有图标都使用 24 单位的网格，并保持一致的视觉边界。
     private static string Shape(string name) => name switch
     {
         "home" => "M3 10L12 2.8 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z",

@@ -11,7 +11,7 @@ namespace GameProducerWorkbench;
 
 internal sealed partial class LibraryView
 {
-    // Include incoming references and indirect iteration tasks, preserving the distinction from direct links.
+    // 列出引用本记录的条目和通过迭代间接关联的任务，并与直接链接区分。
     private (Dictionary<string, string> Records, Dictionary<string, string> Tasks) Relations(JsonObject row)
     {
         var edges = new Dictionary<string, string>();
@@ -254,8 +254,8 @@ internal sealed partial class LibraryView
     }
 }
 
-// The service can also return "missing" for out-of-scope or unsupported files.
-// Only "changed" confirms a mismatch against the registered original.
+// 文件超出范围或不受支持时，服务也可能返回 "missing"。
+// 只有 "changed" 才能确认文件与登记的原件不一致。
 internal static class EvidenceSummary
 {
     internal static string For(JsonObject task)

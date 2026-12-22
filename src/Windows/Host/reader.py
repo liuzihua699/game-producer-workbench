@@ -18,8 +18,8 @@ def send(fields, data=b""):
 def runtime():
     if sys.version_info[:2] != (3, 12):
         raise ImportError
-    # Only the application directory is supplied by the host. Registered game
-    # folders are data, never Python import paths or process working directories.
+    # 宿主只传入应用目录。已登记的游戏目录仅作为数据，
+    # 不得用作 Python 模块搜索路径或进程工作目录。
     root = Path(sys.argv[1])
     package = root / "Production/Desk/service"
     if not root.is_absolute() or not (package / "portfolio.py").is_file():
@@ -57,9 +57,9 @@ def main():
                 continue
             if op not in ("brief", "proof"):
                 raise ValueError("不支持的读取请求。")
-            # A direct CLI invocation may omit the project identifier.
-            # The embedded (-c) client always supplies the stable id, including
-            # after a worker restart. Never pass an empty id to a detail request.
+            # 直接从命令行调用时，可以省略项目标识。
+            # 内嵌客户端（-c）始终提供稳定的项目 ID，工作进程重启后也一样。
+            # 请求详情时，项目 ID 不得为空。
             if "__file__" in globals() and "projectId" not in request:
                 project = bound or hub.state("", False)["studio"]["activeId"]
             if not project:

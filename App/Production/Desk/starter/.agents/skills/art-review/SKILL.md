@@ -1,6 +1,6 @@
 ---
 name: art-review
-description: Independently review game art, asset parts, models, animation, and matched in-game views. Identify rework and distinguish technical acceptance from art approval.
+description: 独立评审游戏原画、资产部件、模型和动画，对比同场景同视角的实机画面，指出需要返修的部分，区分技术验收与美术定稿。
 ---
 
 # Art Review

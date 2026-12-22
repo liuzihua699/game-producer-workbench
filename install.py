@@ -1,15 +1,13 @@
-"""Game Producer Workbench • offline, per-user Windows installer.
+"""游戏制作人工作台的 Windows 离线安装器，仅面向当前用户。
 
-Run from an extracted release using python -I -B -S -X utf8 install.py --check.
-The package manifest checks integrity. Verify the release ZIP against the
-publisher's independent digest before running any code, including this file.
+发行清单用于检查文件完整性。运行本脚本或包内其他代码前，先核对发布者
+另行公布的 ZIP 校验值。解压后运行 python -I -B -S -X utf8 install.py --check。
 """
 from __future__ import annotations
 
 import sys
 
-# Never import a module next to the installer or in a project directory.
-# The documented isolated invocation also disables Python startup hooks.
+# 禁止从安装器所在目录或项目目录导入模块。文档中的隔离命令还会禁用 Python 启动钩子。
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
     if sys.platform == "win32" and not sys.flags.isolated:
@@ -74,7 +72,7 @@ def valid_relative(name):
 
 
 def local_path(path, code=5, help_text=CONFLICT_HELP):
-    # Reject network locations before touching any ancestor.
+    # 在访问上级目录之前排除网络路径。
     require(path.is_absolute() and re.fullmatch(r"[a-zA-Z]:", path.drive)
             and all(clean_part(item) for item in path.parts[1:]),
             code, "需要完整的本地路径，不能使用网络、设备或上级路径。", help_text)
@@ -242,7 +240,7 @@ def guid(value):
 
 
 def known_folder(identifier):
-    # KF_FLAG_DONT_VERIFY keeps discovery read-only, even during --check.
+    # 使用 KF_FLAG_DONT_VERIFY，让目录查询在预检时也保持只读。
     value = ctypes.c_wchar_p()
     result = ctypes.windll.shell32.SHGetKnownFolderPath(
         guid(identifier), 0x4000, None, ctypes.byref(value))
@@ -255,7 +253,7 @@ def known_folder(identifier):
 
 @contextmanager
 def shell_link():
-    # IShellLinkW and IPersistFile in the Windows shell. No script host.
+    # 通过 Windows 的 IShellLinkW 和 IPersistFile 接口创建快捷方式，不调用脚本宿主。
     ole = ctypes.windll.ole32
     pointer = ctypes.c_void_p
     link = pointer()
@@ -294,8 +292,7 @@ def create_shortcut(path, exe):
 
 
 def shortcut_valid(path, exe):
-    # Only open a file whose bytes match the local installation receipt.
-    # Never call Resolve, launch the target or use its working directory.
+    # 仅打开与本地安装记录逐字节匹配的文件。不调用 Resolve、不启动目标，也不切换到目标工作目录。
     with shell_link() as (call, link, store):
         text = ctypes.c_wchar_p
         integer = ctypes.c_int
@@ -352,17 +349,16 @@ def locations(sandbox_root, no_shortcut):
         if not no_shortcut:
             desk = sandbox / "Desktop"
     else:
-        local = known_folder("f1b32785-6fba-4fcf-9d55-7b8e7f157091")  # LocalAppData
-        profile = known_folder("5e6c858f-0e22-4760-9afe-ea3317b67173")  # Profile
+        local = known_folder("f1b32785-6fba-4fcf-9d55-7b8e7f157091")  # 本地应用数据
+        profile = known_folder("5e6c858f-0e22-4760-9afe-ea3317b67173")  # 用户配置目录
         if not no_shortcut:
-            desk = known_folder("b4bfcc3a-db2c-424c-b029-7fe99a87c641")  # Desktop
+            desk = known_folder("b4bfcc3a-db2c-424c-b029-7fe99a87c641")  # 桌面
     return Locations(local / PRODUCT, profile / ".agents" / "skills", desk, sandbox)
 
 
 @contextmanager
 def shell_environment(loc):
-    # The Windows shell can create its per-user cache while saving a .lnk.
-    # Redirect its process-local environment too, never the user's settings.
+    # Windows 保存 .lnk 时可能创建用户缓存。仅重定向当前进程的环境，不修改用户设置。
     if not loc.sandbox or not loc.shortcut:
         yield
         return
@@ -501,7 +497,7 @@ def temporary(parent, suffix):
 
 
 class Transaction:
-    """Stage beside each destination so moves stay on one volume."""
+    """在目标旁边暂存，确保文件移动不跨卷。"""
 
     def __init__(self):
         self.created = []
@@ -564,7 +560,7 @@ class Transaction:
             change.backup = backup
         else:
             require(not inspect(destination), 5, "安装期间出现同名文件。", CONFLICT_HELP)
-        # On Windows rename fails if another process occupied the destination.
+        # 在 Windows 上，若其他进程占用目标位置，重命名会失败。
         source.rename(destination)
         change.placed = True
 
@@ -649,7 +645,7 @@ def run(root, args):
     version, files = release(root)
     runtime = desktop_runtime()
     loc = locations(args.sandbox_root, args.no_shortcut)
-    # Keep the extracted release immutable, including inside test sandboxes.
+    # 包括测试沙盒在内，解压后的发行目录都应保持原样。
     targets = [loc.home, *(path for _, path in loc.components()), loc.shortcut, loc.sandbox]
     for target in filter(None, targets):
         require(not target.is_relative_to(root) and not root.is_relative_to(target),
@@ -717,7 +713,7 @@ def main(argv=None):
     except (OSError, ValueError, OverflowError, ctypes.ArgumentError, KeyboardInterrupt):
         result = dict(ok=False, code=7 if action == "verify" else 6, action=action,
                       message="无法完成本地文件检查或操作。", next=IO_HELP)
-    # Windows PowerShell 5.1 may decode a native pipe using the local code page.
+    # Windows PowerShell 5.1 可能按本地代码页解码原生程序的管道输出。
     print(json.dumps(result, ensure_ascii=not sys.stdout.isatty(), sort_keys=True))
     return result["code"]
 

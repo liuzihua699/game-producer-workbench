@@ -163,8 +163,8 @@ public sealed partial class DeskShell
         _sync.Visibility = width < 1080 ? Visibility.Collapsed : Visibility.Visible;
         _fold.MaxWidth = Math.Clamp(width - 680, 295, 390);
 
-        // A compact project drawer overlays the workspace. Never shrink the
-        // task reader just to show the list of games on a small display.
+        // 小窗口中，项目抽屉覆盖在工作区上方。
+        // 显示游戏列表时不压缩任务阅读器。
         bool compact = width < 1060;
         if (!compact) _drawerOpen = false;
         double rail = 236 + (Ui.Size(13) - 15) * 7;
@@ -252,8 +252,8 @@ public sealed partial class DeskShell
 
     private void RefreshMemoryCount()
     {
-        // The count always describes the active game, independently of list filters
-        // and the reader. Refresh in place so a revision does not steal tab focus.
+        // 数量始终统计当前游戏中生效的记忆，不受列表筛选或阅读器影响。
+        // 数据更新时原地刷新计数，保留页签焦点。
         int active = _views?.Project.Records.Count(row => MemoryStatus.For(row) == MemoryStatus.Active) ?? 0;
         _memoryCount.Text = active.ToString();
         string hint = $"{active} 条生效中，查看项目和岗位记忆、修订历史与交接摘要";

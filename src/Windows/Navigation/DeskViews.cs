@@ -4,7 +4,7 @@ using static GameProducerWorkbench.ShellIndex;
 
 namespace GameProducerWorkbench;
 
-/// <summary>One revision of the ledger. A section never owns or rewrites the source nodes.</summary>
+/// <summary>台账的单个修订版本。各分区使用副本，不接管或改写源节点。</summary>
 internal sealed class DeskViews
 {
     internal ShellIndex All { get; }
@@ -22,7 +22,7 @@ internal sealed class DeskViews
             _ => false
         };
 
-        // Split only the four scoped collections. Keep metadata and role definitions in both views.
+        // 只拆分需要按范围筛选的四个集合。两个视图都保留元数据和岗位定义。
         var project = new JsonObject();
         var tools = new JsonObject();
         foreach (var (key, value) in snapshot)
@@ -57,7 +57,7 @@ internal sealed class DeskViews
         };
     }
 
-    // A detail opened by --view must have a meaningful list to return to.
+    // 通过 --view 打开的详情也要能返回对应的列表。
     internal string ParentOf(string route)
     {
         var (page, id) = DeskRoutes.Split(route);

@@ -10,8 +10,8 @@ using static GameProducerWorkbench.Ui;
 
 namespace GameProducerWorkbench;
 
-// A single selected branch opens beside the live diagram. Links reuse the
-// shell reader, so closing a task or a record returns to the same selection.
+// 图旁只展开当前选中的分支。链接复用主窗口的阅读器，
+// 关闭任务或记录后可回到原来的选中项。
 internal sealed class ProjectGraphPanel : Grid
 {
     private readonly DeskContext _context;
@@ -81,7 +81,7 @@ internal sealed class ProjectGraphPanel : Grid
     private (string, string, string, string) Tasks()
     {
         var jobs = _scope.Jobs;
-        // Unfinished work stays discoverable even after many recent deliveries.
+        // 优先列出未完成的任务，避免被大量近期交付的任务挤出列表。
         foreach (var job in jobs.OrderByDescending(j => j.IsLive)
             .ThenByDescending(j => j.State is "queued" or "blocked").Take(8))
         {
@@ -109,8 +109,8 @@ internal sealed class ProjectGraphPanel : Grid
     private (string, string, string, string) Submissions()
     {
         var entries = Results(_scope);
-        // Prefer previewable images within the most recent groups. A missing or
-        // changed file is never opened, and this list never reads originals.
+        // 优先选取最近几组中可预览的图片。文件缺失或已变更时禁止打开，
+        // 列表本身也不读取原件。
         foreach (var entry in entries.Take(6).OrderByDescending(e => e.Files.Any(f => f.Ready && f.Image))
             .ThenByDescending(e => e.Files.Any(f => f.Ready)))
         {
@@ -131,8 +131,8 @@ internal sealed class ProjectGraphPanel : Grid
 
     private (string, string, string, string) Team(OverviewData project)
     {
-        // The full directory spans all rounds. Keep all participants reachable
-        // here, including roles that sent reports without a formal assignment.
+        // 完整目录涵盖所有轮次。这里要能查看全部参与者，
+        // 包括提交过回报但未正式分配任务的岗位。
         var members = project.Members(_scope);
         foreach (var member in members)
         {

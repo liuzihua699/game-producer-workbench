@@ -24,8 +24,8 @@ internal sealed partial class LibraryView
         }).OrderByDescending(r => ShellIndex.Time(r, "updatedAt"))
           .ThenByDescending(Id, StringComparer.Ordinal).ToArray();
 
-        // Some decisions predate the round that cites them. Match the same references
-        // as the overview, keeping those separate from a record's own iteration.
+        // 有些决定早于引用它的迭代。按总览的规则匹配引用，
+        // 并区分引用该记录的迭代和记录本身所属的迭代。
         var overview = archive ? null : new OverviewData(new ShellIndex(ctx.Data));
         var rounds = overview?.Rounds.Reverse().ToArray() ?? [];
         var byRound = rounds.SelectMany(round => round.Records.Select(r => (Id: Id(r), Round: round.Id)))

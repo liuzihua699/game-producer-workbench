@@ -1,4 +1,4 @@
 interface:
   display_name: "Art Review"
-  short_description: "Review artwork and in-game visuals independently"
+  short_description: "独立评审原画、模型和动画，对比同场景实机画面并指出返修项。"
   default_prompt: "$art-review"

@@ -6,8 +6,8 @@ using System.Text.Json.Nodes;
 
 namespace GameProducerWorkbench;
 
-// The project list is deliberately a summary DTO. Never index game records from
-// another project, even when the task or record numbers happen to match.
+// 项目列表只传递摘要数据（DTO）。即使任务编号或记录编号相同，
+// 也不能把其他项目的游戏记录加入当前索引。
 internal sealed record StudioProject(string Id, string Key, string Name, bool Archived, bool Available,
     string Error, string Version, string Stage, string UpdatedAt, int Active, int Review,
     int Blocked, int Queued, int Done, int Cancelled)
@@ -33,8 +33,8 @@ internal sealed record StudioCatalog(string ActiveId, string Error, StudioProjec
                 p.Active < 0 || p.Review < 0 || p.Blocked < 0 || p.Queued < 0 || p.Done < 0 || p.Cancelled < 0))
             throw new InvalidOperationException("项目清单格式异常，请核对本机登记资料。");
 
-        // Resolve a launch key once. A stable id must never be reinterpreted as a
-        // key of a different project after a rename, an archive or a worker restart.
+        // 启动时只解析一次项目键。项目改名、归档或工作进程重启后，
+        // 禁止将已确定的项目 ID 重新解释为其他项目的键。
         if (requested != "" && requested != studio.ActiveId &&
             (isId || !string.Equals(studio.Active?.Key, requested, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("未能匹配指定项目，请核对项目代号和登记状态。");

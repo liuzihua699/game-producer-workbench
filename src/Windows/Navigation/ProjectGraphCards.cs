@@ -11,8 +11,8 @@ using static GameProducerWorkbench.Ui;
 
 namespace GameProducerWorkbench;
 
-// One surface for both the node and its hit target. Its outline sits on the
-// coordinates used by the wires, even when selection adds the outer halo.
+// 节点的绘制和点击共用同一区域。节点轮廓与连线使用相同的坐标，
+// 选中后增加外圈高亮也不改变位置。
 internal static class ProjectGraphCards
 {
     private static void Surface(Button button, UIElement body, bool selected = false, bool hub = false)
@@ -118,7 +118,7 @@ internal static class ProjectGraphCards
 
     private static FrameworkElement Gauge(int done, int total, double size, bool rejected)
     {
-        // The only filled arc is completed work. Cancelled items never fill it.
+        // 进度环只填充已完成任务的占比，已取消任务只计入总数。
         var gauge = new Grid { Width = size, Height = size };
         double stroke = size > 60 ? 6 : 5;
         gauge.Children.Add(new Ellipse { Stroke = Brush(Ui.Line), StrokeThickness = stroke });

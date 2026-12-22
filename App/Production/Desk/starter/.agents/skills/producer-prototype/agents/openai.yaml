@@ -1,4 +1,4 @@
 interface:
   display_name: "Producer Prototype"
-  short_description: "Run an approved prototype and compare results"
+  short_description: "在独立环境中试做已批准的游戏原型，记录并对比试验结果。"
   default_prompt: "$producer-prototype"

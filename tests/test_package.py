@@ -36,7 +36,7 @@ class PackageTests(unittest.TestCase):
             file = self.repo / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(name.encode())
-        (self.repo / "VERSION").write_bytes(b"1.3.0\n")
+        (self.repo / "VERSION").write_bytes(b"1.3.1\n")
         shutil.copyfile(ROOT / "install.py", self.repo / "install.py")
 
     def package(self, output, *, exe=None, reject=None):
@@ -50,6 +50,21 @@ class PackageTests(unittest.TestCase):
         else:
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(reject, result.stderr)
+
+    def test_english_names_chinese_descriptions_and_command_only_prompts(self):
+        folders = [Path(name).parent for name in self.names if name.endswith("/SKILL.md")]
+        self.assertEqual(len(folders), 15)
+        for folder in folders:
+            with self.subTest(skill=folder.name):
+                title = folder.name.replace("-", " ").title()
+                skill = (ROOT / folder / "SKILL.md").read_text(encoding="utf8").splitlines()
+                menu = (ROOT / folder / "agents/openai.yaml").read_text(encoding="utf8").splitlines()
+                self.assertEqual(skill[:2], ["---", "name: " + folder.name])
+                self.assertRegex(skill[2], r"^description: .*[\u4e00-\u9fff]")
+                self.assertEqual(skill[3:6], ["---", "", "# " + title])
+                self.assertEqual(menu[:2], ["interface:", f'  display_name: "{title}"'])
+                self.assertRegex(menu[2], r'^  short_description: ".*[\u4e00-\u9fff].*"$')
+                self.assertEqual(menu[3:], ['  default_prompt: "$' + folder.name + '"'])
 
     def test_exact_contents_and_reproducibility(self):
         for name in ("App/Production/Records/desk.json", "App/Production/Tasks/extra.json",
@@ -112,7 +127,7 @@ class PackageTests(unittest.TestCase):
                 package.extractall(extracted)
                 installer = runpy.run_path(str(ROOT / "install.py"))
                 version, files = installer["release"](extracted)
-                self.assertEqual((version, len(files)), ("1.3.0", 66))
+                self.assertEqual((version, len(files)), ("1.3.1", 66))
                 (extracted / "README.md").write_bytes(b"modified")
                 with self.assertRaises(installer["Problem"]):
                     installer["release"](extracted)
@@ -142,6 +157,8 @@ class PackageTests(unittest.TestCase):
         (self.repo / "VERSION").write_bytes(b"1.2.1\r\n")
         self.package(target, reject="VERSION")
         (self.repo / "VERSION").write_bytes(b"1.3.0\r\n")
+        self.package(target, reject="VERSION")
+        (self.repo / "VERSION").write_bytes(b"1.3.1\r\n")
         for name in ("skills/producer-doctor/scripts/check.py", "skills/producer-ask/SKILL.md",
                      "skills/producer-ask/agents/openai.yaml", "App/Production/Tools/UpdateSkills.py"):
             script = self.repo / name
