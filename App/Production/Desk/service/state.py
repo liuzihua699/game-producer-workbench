@@ -4,7 +4,7 @@ import hashlib
 from datetime import datetime, timedelta
 from threading import Lock
 
-from . import evidence, registry
+from . import artflow, evidence, registry
 from .common import CATALOG, LEDGER, encode, local, require
 from .projects import PROFILE, current
 from .sources import (AGENTS, STATUS, TASK_DIR, configurations, participation,
@@ -18,11 +18,12 @@ def _stamp(info):
 
 
 def _business(root, project):
-    files = [PROFILE, CATALOG + "roles.json", CATALOG + "participation.json", registry.MAINTENANCE, LEDGER]
+    files = [PROFILE, CATALOG + "roles.json", CATALOG + "participation.json",
+             registry.MAINTENANCE, LEDGER, artflow.FILE]
     files.extend(TASK_DIR + "/" + name for name in task_files(root, project))
     agents = local(root, AGENTS)
     if agents.exists():
-        files.extend(AGENTS + "/" + f.name for f in sorted(agents.glob("game_*.toml")))
+        files.extend(AGENTS + "/" + f.name for f in sorted(agents.glob(artflow.role_prefix(project) + "*.toml")))
     result, checked = {}, {}
     for name in files:
         path = local(root, name, checked)
@@ -30,11 +31,11 @@ def _business(root, project):
     return result
 
 
-def _proofs(root, paths):
+def _proofs(root, paths, locator=evidence.proof_path):
     result, checked = {}, {}
     for rel in paths:
         try:
-            path = evidence.proof_path(root, rel, checked)
+            path = locator(root, rel, checked)
             result[rel] = _stamp(checked.get(path))
         except (OSError, ValueError):
             result[rel] = None
@@ -50,6 +51,7 @@ class Desk:
         self._lock = Lock()
         self._signature = self._state = None
         self._proof = {}
+        self._art_proof = {}
         self._hashes = {}
 
     def state(self):
@@ -59,19 +61,31 @@ class Desk:
                 source = _business(self.root, project)
                 if self._signature and self._signature[registry.MAINTENANCE] and not source[registry.MAINTENANCE]:
                     raise ValueError("维护分类 maintenance.json 暂时缺失，请恢复文件后重试")
-                if self._signature == source and _proofs(self.root, self._proof) == self._proof:
+                if self._signature and self._signature[artflow.FILE] and not source[artflow.FILE]:
+                    raise ValueError("美术工序 art.json 暂时缺失，请恢复文件后重试")
+                if (self._signature == source and _proofs(self.root, self._proof) == self._proof
+                        and _proofs(self.root, self._art_proof, artflow.proof_path) == self._art_proof):
                     return self._state
                 tasks = read_tasks(self.root, project)
+                _, flows, _ = artflow.load(self.root, project, tasks)
+                paths = {p["path"] for flow in flows.values() for p in artflow.proofs(flow)}
+                art_stamps = _proofs(self.root, paths, artflow.proof_path)
                 stamps = _proofs(self.root, {p for t in tasks for p in t.get("evidence", [])})
                 for task in tasks:
+                    task.pop("artFlow", None)  # 只信任项目身份匹配且已重放的独立工序记录。
+                    if task["id"] in flows:
+                        task["artFlow"] = flow = flows[task["id"]]
+                        artflow.inspect(self.root, flow, art_stamps, self._hashes)
                     evidence.inspect(self.root, task, stamps, self._hashes)
                 state = self._assemble(tasks, source, project)
-                if source != _business(self.root, project) or stamps != _proofs(self.root, stamps):
+                if (source != _business(self.root, project) or stamps != _proofs(self.root, stamps)
+                        or art_stamps != _proofs(self.root, art_stamps, artflow.proof_path)):
                     continue  # 读取期间恰有原子替换。整轮重读，不发布混合快照。
                 self._state = state
                 self._signature = source
                 self._proof = stamps
-                self._hashes = {p: value for p, value in self._hashes.items() if p in stamps}
+                self._art_proof = art_stamps
+                self._hashes = {p: value for p, value in self._hashes.items() if p in stamps or p in art_stamps}
                 return state
         raise ValueError("资料正在连续更新，请稍后重试")
 
@@ -88,6 +102,15 @@ class Desk:
         activity = book["activity"]
         ids = {t["id"] for t in tasks}
         people = {r["id"] for r in roles}
+        assigned = {(p["task"], p["role"]) for p in parts}
+        for task in tasks:
+            for step in task.get("artFlow", {}).get("stages", []):
+                key = task["id"], step["role"]
+                if step["role"] not in people:
+                    warnings.append(f"{task['id']} 的工序 {step['id']} 缺少对应岗位")
+                elif key not in assigned:
+                    parts.append(dict(task=task["id"], role=step["role"], part="参与", agent="", report=""))
+                    assigned.add(key)
         if any(t not in ids for r in records for t in r["tasks"]) or any(
                 event["task"] not in ids for event in activity):
             warnings.append("有历史记录指向当前任务目录中不存在的任务")
@@ -104,6 +127,9 @@ class Desk:
     def preview(self, task_id, index):
         task = next((t for t in self.state()["tasks"] if t["id"] == task_id), None)
         require(task is not None, "无对应任务")
+        require(type(index) is int, "证据编号无效")
+        if index >= artflow.PREVIEW:
+            return artflow.preview(self.root, task, index)
         return evidence.preview(self.root, task, index)
 
 
@@ -193,6 +219,11 @@ def brief(state, key, *, full=False):
         for part in parts.get(task_id, []):
             detail = " · ".join(v for v in (part["part"], part["agent"], part["report"]) if v)
             lines.append("  " + detail)
+        labels = dict(queued="待办", active="进行中", blocked="已阻塞", done="已完成", skipped="已跳过")
+        for stage in task.get("artFlow", {}).get("stages", []):
+            if stage["role"] == key:
+                note = f" · {stage['note']}" if stage["note"] else ""
+                lines.append(f"  美术工序　{stage['title']} · {labels[stage['status']]}{note}")
         for text in ("reason", "verdict", "risk"):
             if task.get(text):
                 lines.append(f"  {dict(reason='原因', verdict='复核', risk='风险')[text]}　{task[text]}")

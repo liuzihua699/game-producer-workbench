@@ -16,22 +16,27 @@ EXE = "GameProducerWorkbench.exe"
 ARCHIVE = "GameProducerWorkbench-win-x64.zip"
 MANIFEST = "SHA256SUMS.txt"
 STARTER = "App/Production/Desk/starter"
-DESK_MODULES = ("__init__", "common", "evidence", "installation", "portfolio", "projects",
+DESK_MODULES = ("__init__", "artflow", "common", "evidence", "installation", "portfolio", "projects",
                 "registry", "sources", "state")
-PROJECT_SKILLS = ("develop", "discuss", "handoff", "help", "proposal", "prototype", "workbench")
-ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release")
+PROJECT_SKILLS = ("producer-develop", "producer-discuss", "producer-handoff", "producer-help",
+                  "producer-proposal", "producer-prototype", "producer-workbench",
+                  "art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
+ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release",
+         "model", "techart")
 SKILL_FILES = ("SKILL.md", "agents/openai.yaml")
 
 # 新增发行文件要明确更新这份清单，不能遍历仓库、安装目录或编译输出补齐。
 FILES = tuple(sorted((
     "VERSION", "install.py", "README.md", "docs/INSTALL.md",
-    *(f"docs/images/{name}.png" for name in ("board", "flow", "memory")),
+    "docs/ART.md", "docs/ART-CLI.md", "docs/BLENDER.md", "docs/UPGRADE.md",
+    *(f"docs/images/{name}.png" for name in ("board", "flow", "memory", "art")),
     f"App/{EXE}", "App/Production/Tools/board.py", "App/Production/Desk/server.py",
-    "App/Production/Desk/studio.py",
+    "App/Production/Desk/studio.py", "App/Production/Desk/art.py",
+    *(f"App/Production/Art/{name}.py" for name in ("EnableArt", "BlenderBridge", "blender_job", "glb_check")),
     *(f"App/Production/Desk/service/{name}.py" for name in DESK_MODULES),
     f"{STARTER}/AGENTS.md", f"{STARTER}/Production/Start.md",
     f"{STARTER}/Production/Desk/catalog/roles.json",
-    *(f"{STARTER}/.agents/skills/producer-{skill}/{name}"
+    *(f"{STARTER}/.agents/skills/{skill}/{name}"
       for skill in PROJECT_SKILLS for name in SKILL_FILES),
     *(f"{STARTER}/.codex/agents/game_{role}.toml" for role in ROLES),
     *(f"skills/{skill}/{name}" for skill in ("game-producer", "producer-projects") for name in SKILL_FILES),
@@ -100,8 +105,8 @@ def build(exe, output):
                     if (not os.path.samestat(old, info) or info.st_nlink != 1 or len(data) != old.st_size
                             or info.st_size != old.st_size or info.st_mtime_ns != old.st_mtime_ns):
                         raise ValueError(f"读取期间发行文件发生变化：{name}")
-                    if name == "VERSION" and data not in (b"1.0.0", b"1.0.0\n", b"1.0.0\r\n"):
-                        raise ValueError("VERSION 应为 1.0.0")
+                    if name == "VERSION" and data not in (b"1.1.0", b"1.1.0\n", b"1.1.0\r\n"):
+                        raise ValueError("VERSION 应为 1.1.0")
                     add(package, name, data)
                     lines.append(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
                 add(package, MANIFEST, "".join(lines).encode("utf-8"))

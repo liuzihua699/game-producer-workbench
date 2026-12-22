@@ -1,0 +1,4 @@
+interface:
+  display_name: "美术 · Blender 技术美术"
+  short_description: "在项目隔离目录合装模型、审计网格与材质，输出多视图和交接件。"
+  default_prompt: "$art-blender 只读检查本机 Blender 与当前项目的模型输入准备情况。"

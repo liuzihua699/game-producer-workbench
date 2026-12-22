@@ -17,6 +17,7 @@ internal sealed partial class FlowView
     {
         Section.Detail => step.ToString(CultureInfo.InvariantCulture),
         Section.Proofs => batch.ToString(CultureInfo.InvariantCulture),
+        Section.Art => "." + S(stages[artIndex], "id"),
         _ => ""
     });
     private bool restoring;
@@ -28,7 +29,19 @@ internal sealed partial class FlowView
         close.Margin = new Thickness(12, 0, 0, 0);
         AutomationProperties.SetAutomationId(close, "flow-close-detail");
         Dock(title, close, System.Windows.Controls.Dock.Right);
-        if (section == Section.Detail && step >= 0)
+        if (ArtGraph)
+        {
+            var stage = nodes[artIndex];
+            var number = StepNumber(artIndex);
+            number.Margin = new Thickness(0, 0, 9, 0);
+            Dock(title, number, System.Windows.Controls.Dock.Left);
+            Dock(title, Ui.Badge(stage.Tag, stage.Tone), System.Windows.Controls.Dock.Right);
+            var label = Label(stage.Title, 16, Ink, true);
+            label.ToolTip = stage.Title;
+            title.Children.Add(label);
+            AutomationProperties.SetAutomationId(panelScroll, "art-detail-" + S(stages[artIndex], "id"));
+        }
+        else if (section == Section.Detail && step >= 0)
         {
             var number = StepNumber(step);
             number.Margin = new Thickness(0, 0, 11, 0);
@@ -66,6 +79,7 @@ internal sealed partial class FlowView
             case Section.Reports: Reports(body); break;
             case Section.Proofs: Proofs(body, batch < 0 ? task : steps[batch]); break;
             case Section.Records: Records(body); break;
+            case Section.Art: ArtDetails(body, stages[artIndex]); break;
         }
         restoring = true;
         panelScroll.Content = page;

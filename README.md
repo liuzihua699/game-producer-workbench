@@ -2,7 +2,7 @@
 
 **和 AI 聊游戏，打开看板看结果。** 在对话里讨论玩法、批准试做、跟进分工。Windows 工作台用带连线的节点显示版本走向，点开就能看某一步的讨论、回报和交付物。
 
-[下载 Windows 版](https://github.com/liuzihua699/game-producer-workbench/releases/latest) · [安装与故障排查](docs/INSTALL.md) · [制作人技能](skills/game-producer/SKILL.md) · [从源码构建](https://github.com/liuzihua699/game-producer-workbench/blob/main/docs/DEVELOPMENT.md)
+[下载 Windows 版](https://github.com/liuzihua699/game-producer-workbench/releases/latest) · [安装与故障排查](docs/INSTALL.md) · [制作人技能](skills/game-producer/SKILL.md) · [美术工作流](docs/ART.md) · [从源码构建](https://github.com/liuzihua699/game-producer-workbench/blob/main/docs/DEVELOPMENT.md)
 
 ## 把这句话交给你的 AI
 
@@ -12,11 +12,11 @@
 请阅读 https://github.com/liuzihua699/game-producer-workbench 的 README 和 docs/INSTALL.md，帮当前 Windows 用户安装游戏制作人工作台、配套 Skill 和桌面快捷方式。从官方仓库最新正式 Release 下载 Windows ZIP 与配套 SHA256，先核验，再预检、安装、自检。缺依赖、发现已有同名文件或需要升级时先说明情况，不覆盖。暂不接入游戏。完成后告诉我验证结果和第一条使用指令。
 ```
 
-需要 Windows x64、Python 3.12 x64 和 .NET 10 Desktop Runtime x64。安装包包含程序和技能，安装器使用 Python 标准库。无需游戏引擎、Git、编译器或额外的后台服务。
+需要 Windows x64、Python 3.12 x64 和 .NET 10 Desktop Runtime x64。安装包包含程序和技能，安装器使用 Python 标准库。无需游戏引擎、Git、编译器或额外的后台服务。**安装和日常使用无需 Tripo 账号。** 使用本地审图时再准备 Blender。只有你明确要用 Tripo 时，助手才会检查该次连接与授权。
 
 ![看板上方按时间排列五轮开发，下方连到任务、讨论、成果和团队。左侧可在四款游戏间切换。](docs/images/board.png)
 
-*三张图均为 Windows 客户端实拍，使用虚构项目。新安装会从空看板开始。*
+*截图均为 Windows 客户端实拍，使用虚构项目。新安装会从空看板开始。*
 
 ## 接入第一款游戏
 
@@ -48,6 +48,22 @@ $producer-discuss 如果玩家错过末班船，还能不能送完最后一封�
 | 换会话 | `$producer-handoff 整理进度、证据和未决事项，准备交接。` |
 
 新会话从同一游戏主目录发 `$game-producer 请接任制作人，先只读交接。`。用 `$producer-projects` 查看登记、改显示名、归档、恢复或在移动工程后重新关联。上面的示例不会自行执行。讨论和提案不启动开发，试做、正式实施和对外发布各自需要明确的授权。
+
+## 怎样跟进一件美术资产
+
+在游戏主目录里发一句话，先看方案。
+
+```text
+$art-pipeline 码头路标在雨天很难辨认。先说怎么分工、需要哪些参考、怎么验收。只做离线规划。
+```
+
+获准制作后，打开对应任务的 **美术工序**，顺着箭头看进度。点某一步，原地查看谁负责、交过什么、为何退回。切换到 **任务流程** 查看整单的分工与复核。纯二维、复用本地模型或按需使用云端，都能单独安排。
+
+![虚构项目的道具工序，箭头串联原画、分件、合装与实机验证。](docs/images/art.png)
+
+*绿色边框标出正在查看的步骤，蓝底标出正在进行的步骤。图中的路标复用了已有部件，跳过了 Tripo，全程在本地完成。*
+
+新项目随模板接入。已有 1.0.0 项目请先[逐个检查升级](docs/UPGRADE.md)。[五个美术技能与分工](docs/ART.md) · [Blender 离线审图](docs/BLENDER.md) · [工序命令与费用记录](docs/ART-CLI.md)
 
 ## 进度从哪里来
 

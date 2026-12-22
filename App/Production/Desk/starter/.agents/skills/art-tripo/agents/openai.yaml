@@ -1,0 +1,4 @@
+interface:
+  display_name: "美术 · Tripo 制作"
+  short_description: "核对云端素材授权与积分预算，管理分件生成、任务查询和原件交付。"
+  default_prompt: "$art-tripo 先核对这项资产的授权范围、接入状态和预算，别提交任务。"

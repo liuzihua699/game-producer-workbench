@@ -11,6 +11,10 @@ namespace GameProducerWorkbench;
 
 public static class FlowPage
 {
+    internal static bool HasArt(JsonObject task) => task["artFlow"] is JsonObject art &&
+        art["stages"] is JsonArray { Count: > 0 } stages && stages.All(s => s is JsonObject item &&
+            !string.IsNullOrWhiteSpace(item["id"]?.ToString()) && !string.IsNullOrWhiteSpace(item["title"]?.ToString()));
+
     internal static void ClearPreview(Dictionary<string, string> memory, string id)
     {
         string prefix = $"flow.{id}.";
@@ -22,7 +26,23 @@ public static class FlowPage
     {
         var task = (ctx.Data["tasks"] as JsonArray)?.OfType<JsonObject>()
             .FirstOrDefault(t => t["id"]?.ToString() == ctx.Id);
-        if (task != null) return new FlowView(ctx, task).Build();
+        if (task != null)
+        {
+            if (!HasArt(task)) return new FlowView(ctx, task).Build();
+            // Only one graph is mounted. Switching diagrams doesn't push a new reader
+            // onto the navigation stack or keep its previous listeners alive.
+            var frame = new Border();
+            void Show(bool focus)
+            {
+                var view = new FlowView(ctx, task, () => Show(true));
+                var page = view.Build();
+                frame.Child = page;
+                frame.Resources["desk.try-escape"] = page.Resources["desk.try-escape"];
+                if (focus) view.FocusMode();
+            }
+            Show(false);
+            return frame;
+        }
 
         var empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center };
@@ -39,7 +59,7 @@ internal sealed partial class FlowView
 {
     private const string Ink = "#202831", Sub = "#53606F", Muted = "#5B707C",
         Accent = "#087D68", Mint = "#E2F4EE", Line = "#DFE7E8", Pale = "#F6F9F9";
-    private enum Section { Detail, Team, Reports, Proofs, Records }
+    private enum Section { Detail, Team, Reports, Proofs, Records, Art }
 
     private readonly DeskContext ctx;
     private readonly JsonObject task;
@@ -105,7 +125,7 @@ internal sealed partial class FlowView
         _ => First(S(item, "action"), "任务单")
     };
 
-    public FlowView(DeskContext context, JsonObject source)
+    public FlowView(DeskContext context, JsonObject source, Action? changeGraph = null)
     {
         ctx = context;
         task = source;
@@ -122,7 +142,17 @@ internal sealed partial class FlowView
         outcomes = records.Where(r => !Archived(r) && (Discuss ?
             S(r, "kind") == "discussion" && S(r, "state") == "待讨论" : S(r, "kind") == "change")).ToArray();
         step = int.TryParse(Get("step"), out int i) && i >= 0 && i < steps.Length ? i : steps.Length - 1;
-        section = Enum.TryParse<Section>(Get("tab"), out var t) && Enum.IsDefined(t) ? t : Section.Detail;
+        section = Enum.TryParse<Section>(Get("tab"), out var t) && Enum.IsDefined(t) && t != Section.Art
+            ? t : Section.Detail;
+        this.changeGraph = changeGraph;
+        if (!directPreview && changeGraph != null && Get("diagram") != "task")
+        {
+            section = Section.Art;
+            stages = Rows(ArtFlow, "stages").ToArray();
+            currentStage = CurrentStage();
+            artIndex = Array.FindIndex(stages, item => S(item, "id") == Get("art.stage"));
+            if (artIndex < 0) artIndex = currentStage;
+        }
         // Results links describe the current manifest. A preview already opened from
         // this graph may instead refer to a file shared by two review rounds.
         currentBatch = Array.FindLastIndex(steps, item => S(item, "action") == "review" &&
@@ -132,7 +162,7 @@ internal sealed partial class FlowView
             Set("batch", currentBatch.ToString(CultureInfo.InvariantCulture));
         batch = int.TryParse(Get("batch"), out int saved) && saved >= 0 && saved < steps.Length &&
             S(steps[saved], "action") == "review" ? saved : currentBatch;
-        showPanel = Get("compact") == "panel";
+        showPanel = Get(CompactKey) == "panel";
     }
 
     public FrameworkElement Build()
@@ -162,7 +192,8 @@ internal sealed partial class FlowView
                 Set(PanelPosition, e.VerticalOffset.ToString(CultureInfo.InvariantCulture));
         };
         BuildHeader();
-        BuildTimeline();
+        if (ArtGraph) BuildArtGraph();
+        else BuildTimeline();
         panel.Visibility = showPanel ? Visibility.Visible : Visibility.Collapsed;
         if (showPanel) BuildPanel();
         root.SizeChanged += (_, e) => ArrangePage(e.NewSize.Width);
@@ -204,7 +235,7 @@ internal sealed partial class FlowView
     private void CloseDetails()
     {
         showPanel = false;
-        Set("compact", "graph");
+        Set(CompactKey, "graph");
         ArrangePage(root.ActualWidth);
         RevealSelection(focus: true);
     }
@@ -225,11 +256,13 @@ internal sealed partial class FlowView
             feedback.ToolTip = "复制反馈模板，在与制作人的对话里补充意见";
             Dock(bar, feedback, System.Windows.Controls.Dock.Right);
         }
+        if (changeGraph != null) Dock(bar, GraphSwitch(), System.Windows.Controls.Dock.Right);
         var id = Label(ctx.Id, 12, Accent, true);
         id.MaxWidth = Ui.Size(12) * 9;
         id.ToolTip = ctx.Id;
         Dock(bar, Box(id, Mint, 6, new Thickness(9, 5, 9, 5)), System.Windows.Controls.Dock.Left);
         var state = Ui.Badge(Status, Tone(Status));
+        if (changeGraph != null) state.ToolTip = "整项任务 · " + Status;
         state.VerticalAlignment = VerticalAlignment.Center;
         state.Margin = new Thickness(8, 0, 14, 0);
         Dock(bar, state, System.Windows.Controls.Dock.Right);
@@ -255,13 +288,18 @@ internal sealed partial class FlowView
             batch = node.Index;
             Set("batch", batch.ToString(CultureInfo.InvariantCulture));
         }
-        Set("tab", section.ToString());
+        if (ArtGraph)
+        {
+            artIndex = node.Index;
+            Set("art.stage", S(stages[artIndex], "id"));
+        }
+        else Set("tab", section.ToString());
         Highlight();
         if (showPanel && changed || !showPanel && open) BuildPanel();
         if (!showPanel && open)
         {
             showPanel = true;
-            Set("compact", "panel");
+            Set(CompactKey, "panel");
             ArrangePage(root.ActualWidth);
         }
         if (narrow && showPanel) panelScroll.Focus();

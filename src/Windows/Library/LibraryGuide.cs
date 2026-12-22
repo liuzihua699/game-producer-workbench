@@ -30,7 +30,7 @@ internal sealed partial class LibraryView
             "查看版本", "iterations",
             "请按轮次分别说明目标、实际交付、取消或未采纳的试验，还有未验证的范围。"),
         new("任务与步骤", "tasks", "选一步，读这一步发生的事",
-            "在「任务」按状态、版本或主责岗位查找。打开一项任务，沿连线查看步骤和相关资料。",
+            "在「任务」按状态、版本或主责岗位查找。带「美术」标记的任务先展示美术工序。点节点看负责人、证据和历史，切到「任务流程」看整项任务的流转与资料。",
             "点步骤或资料查看所选项。宽窗口在图的右侧显示详情，小窗口按 Esc 回到图上。从任务中预览原件，按 Esc 先回到打开原件的节点。",
             "打开任务列表", "tasks",
             "请核对这项任务上一次送审、退回原因和再次送审后的结果，列出仍需复核的地方。"),
@@ -83,7 +83,7 @@ internal sealed partial class LibraryView
         var article = Stack(Paragraph("制作人指令", 19, Dark, true),
             Margin(Paragraph("在目标游戏目录的 Codex 对话中发送 $game-producer，或输入 / 搜索「制作人」。前两项是全局指令，其余指令在项目接入后使用。", 13.5), t: 12),
             Margin(Paragraph("复制不会执行操作。批准小样或正式开发时，请明确写出对象和范围。", 13), t: 5, b: 13));
-        foreach (var (id, name, hint) in ProducerCommands)
+        void AddCommand(string id, string name, string hint = "")
         {
             string skill = "$" + id;
             var copy = Link("复制", () => ctx.Copy(skill), "copy", "只复制 " + skill);
@@ -94,12 +94,24 @@ internal sealed partial class LibraryView
             title.Children.Add(Paragraph(skill, 13, Green));
             bool help = id == "game-producer";
             copy.VerticalAlignment = VerticalAlignment.Center;
-            var row = Between(Stack(title, Margin(Paragraph(hint), t: 2)), right: Margin(copy, l: 10));
-            article.Children.Add(new Border { Padding = new Thickness(14, 10, 9, 10), Child = row,
+            var words = Stack(title);
+            if (hint.Length > 0) words.Children.Add(Margin(Paragraph(hint), t: 2));
+            var row = Between(words, right: Margin(copy, l: 10));
+            double pad = hint.Length > 0 ? 10 : 5;
+            article.Children.Add(new Border { Padding = new Thickness(14, pad, 9, pad), Child = row,
                 CornerRadius = new CornerRadius(help ? 8 : 0), Background = Brush(help ? "#F1F9F6" : "Transparent"),
                 BorderBrush = Brush(Rule), BorderThickness = new Thickness(0, 0, 0, help ? 0 : 1) });
         }
+        foreach (var (id, name, hint) in ProducerCommands) AddCommand(id, name, hint);
         article.Children.Add(Margin(Paragraph("制作人用 $producer-workbench 登记讨论、决定和改动，可按编号追溯。", 12.5, Quiet), t: 13));
+        article.Children.Add(Margin(Paragraph("美术指令", 16, Dark, true), t: 23, b: 5));
+        article.Children.Add(Paragraph("在游戏主目录用 $art-pipeline 开始。旧项目先核实是否已接入。"));
+        article.Children.Add(Margin(Paragraph("默认离线，用到 Tripo 时再授权。安装不登录，复制不执行。", 13, Quiet), t: 3, b: 8));
+        AddCommand("art-pipeline", "美术制作流程");
+        AddCommand("art-concept", "原画与分件");
+        AddCommand("art-tripo", "按需使用 Tripo");
+        AddCommand("art-blender", "本机 Blender");
+        AddCommand("art-review", "独立复核");
         return article;
     }
 

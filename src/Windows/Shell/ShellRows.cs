@@ -25,9 +25,10 @@ internal sealed partial class ShellList
         details.Children.Add(ListField(owner, 6.8, Secondary));
         details.Children.Add(ListField(job.Id, 5.8));
         details.Children.Add(ListTime(job.At));
-        var row = ListRow(job.Title, status, details, job.IsLive);
-        string tip = $"{job.Id}  {job.Title}\n" + OverviewData.Join(job.ListLabel, "主责 " + owner, job.Stage, Full(job.At));
-        var button = Click(row, job.Id + " " + job.Title + " " + job.ListLabel + " " + owner,
+        string title = FlowPage.HasArt(job.Row) ? "美术 · " + job.Title : job.Title;
+        var row = ListRow(title, status, details, job.IsLive);
+        string tip = $"{job.Id}  {title}\n" + OverviewData.Join(job.ListLabel, "主责 " + owner, job.Stage, Full(job.At));
+        var button = Click(row, job.Id + " " + title + " " + job.ListLabel + " " + owner,
             () => _context.Go("task/" + job.Id), tip);
         button.Padding = new Thickness(10, _compact == true ? 9 : 12, 15, _compact == true ? 9 : 12);
         AutomationProperties.SetHelpText(button, OverviewData.Join(Full(job.At), warning, job.Summary));

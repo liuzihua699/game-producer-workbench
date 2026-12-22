@@ -1,0 +1,296 @@
+"""在已登记的游戏主目录启用美术工序。默认只读，一次只处理当前项目。"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import argparse
+import hashlib
+import os
+import re
+import stat
+import uuid
+from pathlib import Path
+
+APP = Path(__file__).absolute().parents[2]
+DESK = APP / "Production/Desk"
+
+
+def check_import(path):
+    info = path.lstat()
+    if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode) and info.st_nlink == 1)):
+        sys.exit("工作台加载路径含链接或非常规文件，请先核验安装。")
+
+
+try:
+    # 模板检查在加载服务之后执行，服务本身的链接必须在导入之前拒绝。
+    for location in (*reversed(Path(__file__).absolute().parents), Path(__file__).absolute(),
+                     DESK, DESK / "service"):
+        check_import(location)
+    for module in (DESK / "service").glob("*.py"):
+        check_import(module)
+    sys.path.insert(0, str(DESK))
+    from service.common import decode, encode, local, read_json, require, writer
+    from service.installation import ROLES, SCRIPTS, TEMPLATE, _starter
+    from service.projects import checked_path, current, writing
+    from service.state import Desk
+except (OSError, ImportError, SyntaxError):
+    sys.exit("缺少 1.1.0 组件，请先核对工作台安装。")
+
+VERSION = "1.1.0"
+BACKUPS = "Work/Desk/art-upgrades"
+CATALOG = "Production/Desk/catalog/roles.json"
+# 1.0.0 (b9454e3) 的 init 直接复制文件，没有项目运行时版本号。
+# 仅脚本和岗位目录中的旧版原件可被替换。其余指纹只用于报告项目定制项。
+ORIGINAL = {
+    ".agents/skills/producer-develop/agents/openai.yaml": "302b5d13a8a393701e92b0ef651da5ffb0604f7f773bc7fbdee14c382025644b",
+    ".agents/skills/producer-develop/SKILL.md": "7c317ef10477ce5f5d38d741c67d032f6c0e2e9b03e8f85955aa7bfb53babb24",
+    ".agents/skills/producer-discuss/agents/openai.yaml": "9809ce66e59ca6ca6a7ea1c2d2ae3183817b5ec373497b36dbbd89d43b1184d5",
+    ".agents/skills/producer-discuss/SKILL.md": "dbffe9625bc2a600046b8f118d31cd0965fb8c4a52a75015c1d81574a0613081",
+    ".agents/skills/producer-handoff/agents/openai.yaml": "7734e3108aa3e1c18a5cec1ed698ee0498662a742993c06425ede15e591ebcb3",
+    ".agents/skills/producer-handoff/SKILL.md": "9ac62d15c66ebc8b4939c6cb559f5b3726116c8432a303e19374cf97cd0db9d7",
+    ".agents/skills/producer-help/agents/openai.yaml": "d4cc6a249a46b39789e48ffb48c8e9c97912e742d193f45d2f27561837bf2b2f",
+    ".agents/skills/producer-help/SKILL.md": "c5fc70655023b430adc6ec78280ad63c8a5e5e417a384f5fdd071deafcf0c3a8",
+    ".agents/skills/producer-proposal/agents/openai.yaml": "3cf39c7171ff1703597bbdbd8e96e2107f1bef937b7e0aa57042d35d8787bba5",
+    ".agents/skills/producer-proposal/SKILL.md": "8edb0efda2f180624192bede308b635c5629a62b99f71708267938c0bf493bd1",
+    ".agents/skills/producer-prototype/agents/openai.yaml": "309b472e879d2f657f05ae90119a637839b761303a21d1ae6f4b5a4fd6358f74",
+    ".agents/skills/producer-prototype/SKILL.md": "cb4b72a89314d4d696d75992b48c1a4248d6ba2e69ef2cd3a5dd76191956fe4c",
+    ".agents/skills/producer-workbench/agents/openai.yaml": "9b16f8f3cddc2c31f71421d76ca119e76411f0f4c05cdda634fdc3bca48444cd",
+    ".agents/skills/producer-workbench/SKILL.md": "cd1e92c3a33b04d4c9e1a4bc30a39b9cf2f83465912caeee28c9534cc16d546c",
+    ".codex/agents/game_art.toml": "c501b7f1f4b1460f653334ff530002099db689ca671eb4e0d540ee68c0910b19",
+    ".codex/agents/game_audio.toml": "9be2d33911002338cf7b7d36bc0f5ab70120d9f110048d32210d6fcf4b7c0fe2",
+    ".codex/agents/game_design.toml": "9522b85deb58b881f7fb074bfe9926aba4881bd8bd66ddb0d08e5057e7b0961e",
+    ".codex/agents/game_engine.toml": "263f75795687d6142a3b5a33bbb4c2d5250c09c8d81d8871c3b0570ba3034bf9",
+    ".codex/agents/game_fx.toml": "5da8c1507186ae1d3e242d19fd504e2a3abf2ee19f9ee962229be9733c7c57d2",
+    ".codex/agents/game_pipeline.toml": "78abeb7e4f01ee0e68c1452d5bd3cd6655f6023097995dfb97324868f2d373a1",
+    ".codex/agents/game_qa.toml": "e172b61b9d4d73da508209d0f56819f45deea56a9b67c8f3753f8995767612ad",
+    ".codex/agents/game_release.toml": "02591c8da39fa28d068b5d30283f58115067e3ac764ca34c3896b041eeb86d1b",
+    ".codex/agents/game_story.toml": "9d1a96e9a3ee613e71439a08cd0f204fe46af9037ff91e6b6f787d4e1673308b",
+    ".codex/agents/game_visual.toml": "56e2274dfc5a6a1f4dbbedd54277feecec3fde956a9f8a8f800720ccc7d970af",
+    "AGENTS.md": "96587005c12fd40b23bbe0749b36c7d7142d53d01a838d0442970dd2ba4c33d4",
+    "Production/Desk/catalog/roles.json": "b3f1c6d2e1f9b17653de8a0c56a45fd0235f04d7fa5e86bbbb6c03954dae48ba",
+    "Production/Desk/server.py": "263fabb33df3297e826a3dbd9ce7cad8ee89394353c6c472c0c1423e0768db48",
+    "Production/Desk/service/__init__.py": "c98f741208434c7fd32cec9136c311b2e14b6f098a69bd0e9afafe70a73ffd0f",
+    "Production/Desk/service/common.py": "523e8f862fc7e0645e714d1c37365e0e608483defcc2791454dcac0f7cfc04eb",
+    "Production/Desk/service/evidence.py": "e91551e3feedad082cee2d753c885a0a9cbeb93c1ddf097938a200ba3acf0a48",
+    "Production/Desk/service/installation.py": "e7a7b6819058ebe258be3bd3a9da564af03dd4772596cde66cf70defe60838d4",
+    "Production/Desk/service/portfolio.py": "f23ed466da5fc947146416a55dcad3180b24d4acbe61bdc7ef6325b577e21818",
+    "Production/Desk/service/projects.py": "2204f78fc75e195913af410d05e89d5a1e1a113b197eda42936e22e2173e2f4a",
+    "Production/Desk/service/registry.py": "a9093caaf9ebdc0d5fc2ac9c6b9d1a3a441cadb1afe99bd65fea03d6f9c180ad",
+    "Production/Desk/service/sources.py": "4e5991e56b645afc00cb925ede53727189c498ce94a8c63fb2cb7edd8a87bc23",
+    "Production/Desk/service/state.py": "0a4a2a57d20f30daf366d3852537da2f83775d7a5c59e6eed502e1d5e4195d4d",
+    "Production/Desk/studio.py": "b1325fb87b898a589b69f58a693b89c7261c0c2f47487b1e33414662e50961c4",
+    "Production/Start.md": "9cfbb79c54cec7f921b7d4dd0d90aafefd79914027db1018556f7266f5f3ebb5",
+    "Production/Tools/board.py": "908e6b3f88f2723c70c27297d370de3a1bc8a36d033f2aa345d72e8df5954c0a",
+}
+REPLACE = {*SCRIPTS, CATALOG} & ORIGINAL.keys()
+ADDITIONS = {*SCRIPTS, *TEMPLATE} - ORIGINAL.keys()
+
+
+def digest(data):
+    return None if data is None else hashlib.sha256(data).hexdigest()
+
+
+def read(root, name):
+    path = local(root, name)
+    if not path.exists():
+        return None
+    require(path.is_file(), f"文件位置被目录占用，{name}")
+    return path.read_bytes()
+
+
+def source():
+    """从已安装的 App 或有明确 VERSION 的发行源码读取，绝不导入项目中的实现。"""
+    checked_path(APP)
+    files = _starter(APP)
+    receipt = local(APP.parent, ".workbench-install.json")
+    if receipt.exists():
+        info = read_json(receipt)
+        require(isinstance(info, dict) and info.get("product") == "GameProducerWorkbench"
+                and info.get("schema") == 1 and info.get("version") == VERSION
+                and isinstance(info.get("files"), dict), "工作台安装记录或版本不符，请先核验 1.1.0")
+        require(info["files"].get("App/Production/Art/EnableArt.py") == digest(Path(__file__).read_bytes()),
+                "升级工具与安装记录不符")
+        for name, data in files.items():
+            prefix = "App/Production/Desk/starter/" if name in TEMPLATE else "App/"
+            require(info["files"].get(prefix + name) == digest(data), f"安装文件校验失败，{name}")
+    else:
+        require((read(APP.parent, "VERSION") or b"").strip() == VERSION.encode(),
+                "需要 1.1.0 的完整安装或发行源码")
+    return files
+
+
+def validate(root, project, *, upgraded):
+    state = Desk(root, project).state()
+    required = {"game_" + role for role in ROLES}
+    if not upgraded:
+        required -= {"game_model", "game_techart"}
+    configured = {r["id"] for r in state["roles"] if r["configured"]}
+    missing = sorted(required - configured)
+    require(not missing, "缺少或无法读取岗位配置，" + "、".join(missing))
+
+
+def plan(root, project, files):
+    """逐文件检查整个运行时，拒绝未知版本、混装和新增目标冲突。"""
+    before = {name: read(root, name) for name in files}
+    hashes = {name: digest(data) for name, data in before.items()}
+    old = {name for name in REPLACE if hashes[name] == ORIGINAL[name]}
+    new = {name for name in REPLACE if before[name] == files[name]}
+    conflicts = (REPLACE - old - new) | {name for name in ADDITIONS
+                                       if before[name] is not None and before[name] != files[name]}
+    require(not conflicts, "项目文件有冲突，未覆盖，" + "、".join(sorted(conflicts)))
+    require(REPLACE in (old, new), "运行时版本混用，需完整的 1.0.0 或 1.1.0 原件")
+    changes = {name: (before[name], files[name]) for name in sorted(REPLACE | ADDITIONS)
+               if before[name] != files[name]}
+    kept = sorted(name for name in ORIGINAL.keys() - REPLACE
+                  if hashes[name] != ORIGINAL[name] and before[name] != files[name])
+    # 即使没有业务记录，也要检查备份位置和岗位的可用性。
+    path = local(root, BACKUPS)
+    require(not path.exists() or path.is_dir(), "备份位置被文件占用")
+    validate(root, project, upgraded=not changes)
+    return changes, kept
+
+
+def save(path, data):
+    with path.open("xb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def move(src, dst):
+    """独占放置，不能覆盖检查后新出现的文件。"""
+    if os.name == "nt":
+        src.rename(dst)  # Windows 在目标已存在时失败
+    else:
+        os.link(src, dst)
+        src.unlink()
+
+
+def commit(root, project, files, folder, changes, *, rollback=False):
+    """先刷盘所有新内容，原件逐个移入本次备份。失败时按相反顺序撤销移动。"""
+    for i, (_, data) in enumerate(changes.values()):
+        if data is not None:
+            save(local(folder, f"{i}.new"), data)
+
+    moves = []
+    try:
+        for i, (name, (old, new)) in enumerate(changes.items()):
+            require(read(root, name) == old, f"操作期间文件已变化，{name}")
+            path = local(root, name)
+            if old is not None:
+                saved = local(folder, f"{i}.before")
+                move(path, saved)
+                moves.append((saved, path, None))
+                require(read(folder, saved.name) == old, f"原件出现并发改动，{name}")
+            if new is not None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                stage = local(folder, f"{i}.new")
+                move(stage, local(root, name))
+                moves.append((path, stage, new))
+        require(current(root) == project, "登记身份在操作中变化")
+        for name, (_, data) in changes.items():
+            require(read(root, name) == data, f"写入后核对失败，{name}")
+        expected = {name: (data, old) for name, (old, data) in changes.items()} if rollback else {}
+        require(plan(root, project, files)[0] == expected, "写入后的运行时不完整")
+        save(local(folder.parent if rollback else folder, "rolled-back" if rollback else "complete"), b"ok\n")
+    except BaseException:
+        unresolved = []
+        for src, dst, expected in reversed(moves):
+            try:
+                checked_path(src)
+                checked_path(dst)
+                if expected is not None:
+                    require(src.read_bytes() == expected, "新文件已被修改")
+                move(src, dst)
+            except (OSError, ValueError):
+                unresolved.append(src.name)
+        if unresolved:
+            raise ValueError(f"未覆盖并发改动，需手工核对备份 {folder.relative_to(root)}") from None
+        raise
+
+
+def apply(root, project, files, changes):
+    record = dict(schema=1, version=VERSION, project=project.id, nonce=uuid.uuid4().hex,
+                  changes={name: [digest(old), digest(new)] for name, (old, new) in changes.items()})
+    raw = encode(record, indent=2)
+    key = digest(raw)[:32]
+    folder = local(root, BACKUPS + "/" + key)
+    folder.mkdir(parents=True)
+    save(local(folder, "manifest.json"), raw)
+    commit(root, project, files, folder, changes)
+    return key
+
+
+def restore_plan(root, project, files, key):
+    """清单只标识原操作，路径和允许还原的内容仍由程序白名单决定。"""
+    require(re.fullmatch("[0-9a-f]{32}", key), "备份编号无效")
+    folder = local(root, BACKUPS + "/" + key)
+    raw = read(folder, "manifest.json")
+    require(raw and digest(raw)[:32] == key and read(folder, "complete") == b"ok\n",
+            "缺少完整备份或清单校验失败")
+    record = decode(raw)
+    require(isinstance(record, dict) and record.get("schema") == 1 and record.get("version") == VERSION
+            and record.get("project") == project.id and isinstance(record.get("changes"), dict),
+            "备份与当前项目或版本不符")
+    marker = read(folder, "rolled-back")
+    require(marker in (None, b"ok\n"), "回滚标记损坏")
+    changes = {}
+    for i, (name, stamps) in enumerate(record["changes"].items()):
+        require(name in REPLACE | ADDITIONS, "备份路径超出白名单")
+        old = read(folder, f"{i}.before") if name in REPLACE else None
+        require(digest(old) == ORIGINAL.get(name) and stamps == [digest(old), digest(files[name])]
+                and old != files[name], f"备份原件校验失败，{name}")
+        require(read(root, name) == (old if marker else files[name]), f"备份状态与项目不匹配，拒绝回滚，{name}")
+        changes[name] = files[name], old
+    require(changes, "备份清单为空")
+    return None if marker else (folder, changes)
+
+
+def run(args):
+    root = checked_path(Path.cwd())
+    require(not APP.is_relative_to(root) and not root.is_relative_to(APP), "工作台与项目主目录不能重叠")
+    project = current(root)
+    files = source()
+    changes, kept = plan(root, project, files)
+    result = dict(project=project.json(), root=str(root), version=VERSION, kept=kept,
+                  replace=[k for k, (old, _) in changes.items() if old is not None],
+                  add=[k for k, (old, _) in changes.items() if old is None])
+    if args.rollback is not None:
+        restore = restore_plan(root, project, files, args.rollback)
+        if restore is None:
+            return dict(result, state="unchanged", backup=args.rollback)
+        require(not changes, "当前项目不是完整的 1.1.0，拒绝回滚")
+    elif not args.apply or not changes:
+        return dict(result, state="ready" if changes else "unchanged")
+    with writing(root) as locked, writer(root):
+        require(locked == project and source() == files and plan(root, locked, files) == (changes, kept),
+                "预检后项目已变化，请重新运行 --check")
+        if args.rollback is not None:
+            require(restore_plan(root, locked, files, args.rollback) == restore, "备份已变化，请重新核对")
+            folder, changes = restore
+            work = local(folder, "restore-" + uuid.uuid4().hex)
+            work.mkdir()
+            commit(root, project, files, work, changes, rollback=True)
+            return dict(result, state="rolled-back", backup=args.rollback)
+        return dict(result, state="applied", backup=apply(root, project, files, changes))
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="只读核对当前项目，列出改动和保留项（默认）")
+    mode.add_argument("--apply", action="store_true", help="备份并升级当前项目")
+    mode.add_argument("--rollback", metavar="ID", help="按本项目升级返回的备份编号回滚")
+    try:
+        result = run(cli.parse_args())
+        sys.stdout.buffer.write(encode(result, indent=2))
+    except (OSError, ValueError, RuntimeError, OverflowError) as error:
+        sys.exit(f"美术工序升级未完成，{error}")
+    except KeyboardInterrupt:
+        sys.exit(130)
+
+
+if __name__ == "__main__":
+    main()

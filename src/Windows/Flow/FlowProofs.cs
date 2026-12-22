@@ -90,6 +90,10 @@ internal sealed partial class FlowView
 
     private bool Valid(int index, string file, string digest)
     {
+        if (ArtGraph)
+            return Rows(stages[artIndex], "evidence").Any(proof =>
+                ArtPreviewIndex(proof) is int previewIndex && previewIndex == index &&
+                S(proof, "path") == file && S(proof, "sha256") == digest);
         if (index < 0 || file.Length == 0 || digest.Length == 0 ||
             Values(task, "evidenceStatus").ElementAtOrDefault(index) != "ok" ||
             Values(task, "evidence").ElementAtOrDefault(index) != file ||
@@ -113,7 +117,7 @@ internal sealed partial class FlowView
         if (!Valid(index, file, digest))
         {
             ForgetPreview();
-            ctx.Notify("证据记录已变化，请重新核对送审清单。");
+            ctx.Notify(ArtGraph ? "工序证据已变化，请重新核对。" : "证据记录已变化，请重新核对送审清单。");
             return;
         }
         Set("proofIndex", index.ToString(System.Globalization.CultureInfo.InvariantCulture));

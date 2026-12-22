@@ -2,6 +2,8 @@
 
 安装仅涉及当前 Windows 用户。下载来自 [liuzihua699/game-producer-workbench 的正式发布页](https://github.com/liuzihua699/game-producer-workbench/releases/latest)。用户只要求安装时，到自检通过即结束。接入游戏、升级已有版本、安装系统依赖和公开资料分别处理。
 
+**默认离线。** 获取安装包并备齐本机依赖后即可安装和使用。安装、自检、升级与新建项目均不接入 Tripo，不要求登录或购买积分，不安装 Blender，不修改客户端的 MCP 配置。使用本地审图时再按 [Blender 说明](BLENDER.md) 准备。使用云端服务时再按[美术流程](ART.md)确认当次授权。
+
 ## 1　核对环境
 
 需要本机 Windows x64、可用的 **Python 3.12 x64** 和 **.NET 10 Desktop Runtime x64**。在 PowerShell 中运行。中文 Windows PowerShell 5.1 可能还在用旧代码页。每次开新终端，先运行第一行，将本次会话的输入管道和终端输出设为 UTF-8。
@@ -108,7 +110,7 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 | 目标路径被拒绝 | 使用本机绝对路径。网络共享、目录联接、符号链接、盘符根和有冲突的管理目录不适合接入。 |
 | 看不到技能 | 在新会话里直接读上表对应目录的 `SKILL.md`。已接入游戏的本地入口是 `.agents/skills/producer-workbench/SKILL.md`。 |
 | 空看板或读不到项目 | 按 `F1` 看接入帮助。核对 Python、索引、游戏根目录、项目是否归档及权限，不要重建身份。 |
-| 升级后游戏仍使用原约定 | 程序与全局技能可升级。已有游戏的脚本、技能和岗位留在原处，需要更新时先比较差异并单独决定。 |
+| 升级后游戏仍使用原约定 | 程序与全局技能可升级。已有游戏的脚本、技能和岗位留在原处，可按[现有项目升级](UPGRADE.md)逐个检查再决定。 |
 
 备份时保存整个游戏的管理目录、岗位配置和证据。索引只保存定位信息，不能靠它恢复讨论和任务。在项目中提交或分享管理文件前，先检查它们是否包含不宜公开的内容。
 

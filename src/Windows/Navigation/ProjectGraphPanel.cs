@@ -85,7 +85,8 @@ internal sealed class ProjectGraphPanel : Grid
         foreach (var job in jobs.OrderByDescending(j => j.IsLive)
             .ThenByDescending(j => j.State is "queued" or "blocked").Take(8))
         {
-            Add("job." + job.Id, job.Title, Join(job.Id, job.Title, job.ListLabel, job.Owner),
+            string title = FlowPage.HasArt(job.Row) ? "美术 · " + job.Title : job.Title;
+            Add("job." + job.Id, title, Join(job.Id, title, job.ListLabel, job.Owner),
                 () => _context.Go("task/" + job.Id), Badge(job.Label, job.Tone));
         }
         return ($"任务  ·  {jobs.Length}", "tasks", "blue", $"查看全部 {jobs.Length} 项任务");

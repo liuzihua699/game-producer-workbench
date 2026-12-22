@@ -9,6 +9,7 @@
 | [skills](../skills) | 两个用户级技能。「游戏制作人」先确定意图和目标，「管理项目」办理接入、迁址和归档。 |
 | [App/Production/Desk/starter](../App/Production/Desk/starter) | 生成新游戏的空白模板，含本地工作流、岗位说明和角色目录。项目名称、代号和稳定身份在接入时生成。 |
 | [App/Production/Desk](../App/Production/Desk) | `studio.py` 管理本机索引。项目中的 `server.py` 是本地命令行入口，提供登记、回报、状态和交接。 |
+| [App/Production/Art](../App/Production/Art) | Blender 后台审图和 MCP stdio 服务、逐项目升级。安装不启动这些命令。 |
 | [App/Production/Tools](../App/Production/Tools) | `board.py` 控制正式任务状态、范围冲突、复核和证据校验。 |
 | [src/Windows](../src/Windows) | WPF 窗口与内嵌的只读 Python 通道。 |
 | [tools/package.py](../tools/package.py) 与 [install.py](../install.py) | 发行文件清单、完整性核对、受管安装与升级。 |
@@ -46,6 +47,7 @@ if ($LASTEXITCODE -ne 0) { throw '回归测试未通过' }
 ```
 
 - `tests/test_core.py` 在临时游戏中覆盖初始化、归档与迁移、身份检查、修订、维护隔离、任务和证据。
+- `tests/test_artflow.py` 验证工序、退回、证据、授权与费用。`tests/test_upgrade_art.py` 验证旧项目升级与恢复。`tests/test_blender.py` 可按[离线审图](BLENDER.md)开启实际后台测试。
 - `tests/test_install.py` 在临时目录中检查重复安装、路径与冲突、升级和失败回滚。
 - `tests/test_package.py` 核对固定清单、校验值、可重复打包和异常路径。
 
@@ -59,6 +61,6 @@ if ($LASTEXITCODE -ne 0) { throw '回归测试未通过' }
 
 ## 调整模板
 
-项目级总技能与六个常用入口在 `starter/.agents/skills`，十个专业岗位在 `starter/.codex/agents`，岗位目录在 `starter/Production/Desk/catalog/roles.json`。调整文件名或新增岗位时，同时核对 `service/installation.py` 的初始化清单、`tools/package.py` 的发行清单和自动化测试。版本变更需核对 `VERSION`、打包校验和发行标签。模板调整只影响后来接入的新游戏。
+项目级总技能、六个常用入口和五个美术技能在 `starter/.agents/skills`，十二个专业岗位在 `starter/.codex/agents`，岗位目录在 `starter/Production/Desk/catalog/roles.json`。调整文件名或新增岗位时，同时核对 `service/installation.py` 的初始化清单、`tools/package.py` 的发行清单和自动化测试。版本变更需核对 `VERSION`、打包校验和发行标签。模板调整只影响后来接入的新游戏。已有项目通过[单项目升级](UPGRADE.md)单独接入。
 
 请使用虚构的名称、讨论和证据制作演示。检查仓库与安装包的精确清单，留意截图、构建元数据、个人路径和访问凭据。不要把本机项目索引、开发资料或用户偏好加入发行文件。

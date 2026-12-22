@@ -61,15 +61,15 @@ internal sealed partial class FlowView
         var stage = new Grid();
         RowsOf(stage, Star, GridLength.Auto);
         surface.Children.Add(stage);
-        AutomationProperties.SetName(viewport, "任务流程图");
-        AutomationProperties.SetAutomationId(viewport, "flow-canvas");
+        AutomationProperties.SetName(viewport, ArtGraph ? "美术工序图" : "任务流程图");
+        AutomationProperties.SetAutomationId(viewport, ArtGraph ? "art-canvas" : "flow-canvas");
         AutomationProperties.SetHelpText(viewport, "空白处拖动画布，滚轮缩放，按住 Shift 滚动可上下移动");
         Place(stage, viewport);
         Place(stage, GraphTools(), 1);
         viewport.Children.Add(diagram);
         diagram.RenderTransform = view;
         diagram.Children.Add(wires);
-        foreach (var node in nodes) diagram.Children.Add(Card(node));
+        foreach (var node in nodes) diagram.Children.Add(ArtGraph ? ArtCard(node) : Card(node));
         diagram.Children.Add(ports);
         viewport.SizeChanged += (_, _) => LayoutGraph();
         viewport.PreviewMouseWheel += (_, e) =>
@@ -136,9 +136,9 @@ internal sealed partial class FlowView
         tray.BorderThickness = new Thickness(1);
         var bar = new DockPanel { Margin = new Thickness(14, 0, 18, 10) };
         Dock(bar, tray, System.Windows.Controls.Dock.Left);
-        var legend = Row(Glyph("flowLine", 18, Muted), Label(" 任务流转    ", 12, Muted),
+        FrameworkElement legend = ArtGraph ? ArtBudget() : Row(Glyph("flowLine", 18, Muted), Label(" 任务流转    ", 12, Muted),
             Glyph("linkLine", 18, Muted), Label(" 资料关联", 12, Muted));
-        legend.ToolTip = "实线按时间连接步骤，虚线指向相关资料。整项任务的资料不属于某一步。";
+        if (!ArtGraph) legend.ToolTip = "实线按时间连接步骤，虚线指向相关资料。整项任务的资料不属于某一步。";
         Dock(bar, legend, System.Windows.Controls.Dock.Right);
         var help = Label("拖动画布   ·   滚轮缩放", 12, Muted);
         help.HorizontalAlignment = HorizontalAlignment.Center;
@@ -146,7 +146,7 @@ internal sealed partial class FlowView
         bar.SizeChanged += (_, e) =>
         {
             legend.Visibility = e.NewSize.Width >= 434 ? Visibility.Visible : Visibility.Collapsed;
-            help.Visibility = e.NewSize.Width >= 768 ? Visibility.Visible : Visibility.Collapsed;
+            help.Visibility = e.NewSize.Width >= (ArtGraph ? 884 : 768) ? Visibility.Visible : Visibility.Collapsed;
         };
         return bar;
     }
@@ -155,6 +155,11 @@ internal sealed partial class FlowView
     {
         double width = viewport.ActualWidth, height = viewport.ActualHeight;
         if (width <= 0 || height <= 0) return;
+        if (ArtGraph)
+        {
+            LayoutArt(width, height);
+            return;
+        }
         var refs = nodes.Where(n => n.Section != Section.Detail).ToLookup(n => n.Anchor);
         rows = Math.Max(1, steps.Length) + refs.Sum(group => group.Count() - 1);
         string setting = Get("zoom");
@@ -291,7 +296,7 @@ internal sealed partial class FlowView
         }
         var corner = view.Transform(new Point(Canvas.GetLeft(button), Canvas.GetTop(button)));
         double dy = Shift(corner.Y, cardHeight * Zoom, viewport.ActualHeight);
-        if (dy != 0 && visibleRows < rows && Get("zoom") == "")
+        if (dy != 0 && visibleRows < rows && Get(ZoomKey) == "")
             dy = RowOffset(button, Zoom) - view.Matrix.OffsetY;
         Pan(Shift(corner.X, cardWidth * Zoom, viewport.ActualWidth), dy);
     }
@@ -303,14 +308,14 @@ internal sealed partial class FlowView
     {
         var pivot = pointer ?? new Point(viewport.ActualWidth / 2, viewport.ActualHeight / 2);
         double ratio = value / Zoom;
-        Set("zoom", value.ToString(CultureInfo.InvariantCulture));
+        Set(ZoomKey, value.ToString(CultureInfo.InvariantCulture));
         Transform(value, pivot.X - (pivot.X - view.Matrix.OffsetX) * ratio,
             pivot.Y - (pivot.Y - view.Matrix.OffsetY) * ratio);
     }
 
     private void FitGraph()
     {
-        Set("zoom", "fit");
+        Set(ZoomKey, "fit");
         LayoutGraph();
     }
 }

@@ -120,6 +120,7 @@ internal sealed partial class FlowView
     {
         Section.Detail => step == n.Index,
         Section.Proofs => batch == n.Index,
+        Section.Art => artIndex == n.Index,
         _ => true
     };
 
@@ -146,6 +147,11 @@ internal sealed partial class FlowView
     private void MoveNode(Node node, KeyEventArgs e)
     {
         if (Keyboard.Modifiers != ModifierKeys.None) return;
+        if (ArtGraph)
+        {
+            MoveStage(node, e);
+            return;
+        }
         bool main = node.Section == Section.Detail;
         var column = nodes.Where(n => (n.Section == Section.Detail) == main).ToList();
         Node? next = e.Key switch
@@ -215,20 +221,11 @@ internal sealed partial class FlowView
         Place(body, line);
         Place(body, edge, 1);
         Place(body, footer, 2);
-        var face = new Border { Child = body, CornerRadius = new CornerRadius(12), Background = Ui.Brush("#FFFFFF") };
-        var glow = new Border { CornerRadius = new CornerRadius(15) };
-        var layer = new Grid();
-        layer.Children.Add(glow);
-        layer.Children.Add(face);
         string hint = main ? Join($"第 {node.Index + 1} 步", node.Title, Time(steps[node.Index]), node.Tag)
             : Join(node.Title, node.Tag, node.Footer);
-        var button = Link(layer, hint, () => Select(node));
         string id = main ? $"flow-node-{node.Index}" : node.Section == Section.Proofs && node.Index != currentBatch
             ? $"flow-Proofs-{node.Index}" : $"flow-{node.Section}";
-        AutomationProperties.SetAutomationId(button, id);
-        button.PreviewKeyDown += (_, e) => MoveNode(node, e);
-        button.GotKeyboardFocus += (_, _) => Reveal(button);
-        targets.Add(node, button);
+        var button = CardFrame(node, body, hint, id);
         arrangeCards.Add(() =>
         {
             button.Width = cardWidth;
@@ -260,11 +257,27 @@ internal sealed partial class FlowView
                     chevron.Visibility = Visibility.Collapsed;
             }
         });
+        return button;
+    }
+
+    private Button CardFrame(Node node, FrameworkElement body, string hint, string id,
+        string paper = "#FFFFFF", string edge = "#CBD8DE")
+    {
+        var face = new Border { Child = body, CornerRadius = new CornerRadius(12), Background = Ui.Brush(paper) };
+        var glow = new Border { CornerRadius = new CornerRadius(15) };
+        var layer = new Grid();
+        layer.Children.Add(glow);
+        layer.Children.Add(face);
+        var button = Link(layer, hint, () => Select(node));
+        AutomationProperties.SetAutomationId(button, id);
+        button.PreviewKeyDown += (_, e) => MoveNode(node, e);
+        button.GotKeyboardFocus += (_, _) => Reveal(button);
+        targets.Add(node, button);
         highlights.Add(() =>
         {
             bool active = IsPicked(node);
             AutomationProperties.SetItemStatus(button, active ? "已选中" : "");
-            face.BorderBrush = Ui.Brush(active ? "Focus" : "#CBD8DE");
+            face.BorderBrush = Ui.Brush(active ? "Focus" : edge);
             face.BorderThickness = new Thickness(active ? 2 : 1);
             face.Padding = new Thickness(active ? 0 : 1);
             glow.Margin = active ? new Thickness(-4) : new Thickness(-1, 1, -1, -3);

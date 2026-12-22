@@ -41,7 +41,7 @@ def expected(task, index):
     return hashes[index] if index < len(hashes) else ""
 
 
-def inspect(root, task, signature, cache):
+def inspect(root, task, signature, cache, *, locator=proof_path):
     statuses = []
     for index, rel in enumerate(task.get("evidence", [])):
         try:
@@ -53,7 +53,7 @@ def inspect(root, task, signature, cache):
                 statuses.append("changed")
                 continue
             if cache.get(rel, (None,))[0] != stamp:
-                with proof_path(root, rel).open("rb") as stream:
+                with locator(root, rel).open("rb") as stream:
                     cache[rel] = stamp, hashlib.file_digest(stream, "sha256").hexdigest()
             actual = cache[rel][1]
             statuses.append("ok" if actual == expected(task, index) else "changed")

@@ -80,6 +80,41 @@
     ]
   },
   {
+    "id": "game_model",
+    "name": "三维资产制作",
+    "group": "视觉",
+    "mission": "按已审原画拆分三维来源，核对视图、初模、部件和授权范围。",
+    "deliverables": "逐件来源、费用预估、获准的交付原件与缺件清单。",
+    "review": "制作人控制外发和费用，技术美术查结构，美术总监审轮廓。",
+    "reads": [
+      ".agents/skills/art-concept/SKILL.md",
+      ".agents/skills/art-tripo/SKILL.md"
+    ],
+    "aliases": [
+      "三维资产制作",
+      "三维资产",
+      "模型制作",
+      "Tripo 制作"
+    ]
+  },
+  {
+    "id": "game_techart",
+    "name": "技术美术",
+    "group": "视觉",
+    "mission": "用 Blender 合装本地副本，检查网格、材质、骨骼与交接条件。",
+    "deliverables": "可编辑工程、多视图、审计报告、导出件和已知限制。",
+    "review": "动效和程序复查接入条件，质量评审与美术总监独立验收。",
+    "reads": [
+      ".agents/skills/art-blender/SKILL.md",
+      ".agents/skills/art-review/SKILL.md"
+    ],
+    "aliases": [
+      "技术美术",
+      "技术美术师",
+      "Blender 技术美术"
+    ]
+  },
+  {
     "id": "game_fx",
     "name": "动效设计",
     "group": "视觉",

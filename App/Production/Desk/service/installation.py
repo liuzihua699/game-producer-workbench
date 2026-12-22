@@ -11,10 +11,19 @@ from .projects import (PROFILE, checked_path, identity, index_lock, lookup, read
 from .sources import TASK_DIR
 from .state import Desk
 
-SKILLS = ("develop", "discuss", "handoff", "help", "proposal", "prototype", "workbench")
-ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release")
-MODULES = ("__init__", "common", "evidence", "installation", "portfolio", "projects",
+SKILLS = ("producer-develop", "producer-discuss", "producer-handoff", "producer-help",
+          "producer-proposal", "producer-prototype", "producer-workbench",
+          "art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
+ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release",
+         "model", "techart")
+MODULES = ("__init__", "artflow", "common", "evidence", "installation", "portfolio", "projects",
            "registry", "sources", "state")
+TEMPLATE = ("AGENTS.md", "Production/Start.md", CATALOG + "roles.json",
+            *(f".agents/skills/{key}/{name}" for key in SKILLS
+              for name in ("SKILL.md", "agents/openai.yaml")),
+            *(f".codex/agents/game_{key}.toml" for key in ROLES))
+SCRIPTS = ("Production/Tools/board.py", "Production/Desk/server.py", "Production/Desk/studio.py",
+           "Production/Desk/art.py", *(f"Production/Desk/service/{key}.py" for key in MODULES))
 DEFAULTS = {
     LEDGER: encode(dict(schema=1, records={}, activity=[]), indent=2),
     CATALOG + "maintenance.json": encode(dict(tasks=[], records=[]), indent=2),
@@ -25,14 +34,8 @@ DEFAULTS = {
 def _starter(runtime):
     starter = local(runtime, "Production/Desk/starter")
     require(starter.is_dir(), "此副本不含模板，请从已安装的制作人工作台执行 init")
-    template = ["AGENTS.md", "Production/Start.md", CATALOG + "roles.json",
-                *(f".agents/skills/producer-{key}/{name}" for key in SKILLS
-                  for name in ("SKILL.md", "agents/openai.yaml")),
-                *(f".codex/agents/game_{key}.toml" for key in ROLES)]
-    scripts = ["Production/Tools/board.py", "Production/Desk/server.py", "Production/Desk/studio.py"]
-    scripts.extend(f"Production/Desk/service/{key}.py" for key in MODULES)
     result = {}
-    for source, names in ((starter, template), (runtime, scripts)):
+    for source, names in ((starter, TEMPLATE), (runtime, SCRIPTS)):
         for name in names:
             file = local(source, name)
             require(file.is_file() and file.stat().st_size, f"模板或运行时缺失、为空，请核对 {name}")

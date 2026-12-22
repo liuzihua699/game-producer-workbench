@@ -1,0 +1,4 @@
+interface:
+  display_name: "美术 · 原画与分件"
+  short_description: "整理角色或道具的多视图、分件要求和主画面比例，明确交付依据。"
+  default_prompt: "$art-concept 核对参考图和目标画面，先告诉我还缺哪些设计信息。"

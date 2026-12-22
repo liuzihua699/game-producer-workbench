@@ -36,7 +36,7 @@ class PackageTests(unittest.TestCase):
             file = self.repo / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(name.encode())
-        (self.repo / "VERSION").write_bytes(b"1.0.0\n")
+        (self.repo / "VERSION").write_bytes(b"1.1.0\n")
         shutil.copyfile(ROOT / "install.py", self.repo / "install.py")
 
     def package(self, output, *, exe=None, reject=None):
@@ -70,10 +70,15 @@ class PackageTests(unittest.TestCase):
                          f"{hashlib.sha256(data).hexdigest()}  {ARCHIVE}\n".encode())
         with zipfile.ZipFile(first / ARCHIVE) as package:
             names = package.namelist()
-            self.assertEqual(len(names), 52)
+            self.assertEqual(len(names), 75)
             self.assertEqual(names, [*sorted(set(self.names)), MANIFEST])
-            self.assertEqual(sum(n.startswith("App/Production/Desk/starter/") for n in names), 27)
-            self.assertEqual(sum(n.startswith("App/Production/") and n.endswith(".py") for n in names), 12)
+            self.assertEqual(sum(n.startswith("App/Production/Desk/starter/") for n in names), 39)
+            self.assertEqual(sum(n.startswith("App/Production/") and n.endswith(".py") for n in names), 18)
+            self.assertEqual({n for n in names if n.startswith("App/Production/Art/")},
+                             {f"App/Production/Art/{key}.py" for key in
+                              ("BlenderBridge", "EnableArt", "blender_job", "glb_check")})
+            self.assertTrue({"docs/ART.md", "docs/ART-CLI.md", "docs/BLENDER.md",
+                             "docs/UPGRADE.md", "docs/images/art.png"} <= set(names))
             self.assertEqual(sum(n.startswith("skills/") for n in names), 4)
             self.assertEqual(package.read("App/" + EXE), self.exe.read_bytes())
             self.assertFalse(package.comment)
@@ -91,7 +96,7 @@ class PackageTests(unittest.TestCase):
                 package.extractall(extracted)
                 installer = runpy.run_path(str(ROOT / "install.py"))
                 version, files = installer["release"](extracted)
-                self.assertEqual((version, len(files)), ("1.0.0", 44))
+                self.assertEqual((version, len(files)), ("1.1.0", 62))
                 (extracted / "README.md").write_bytes(b"modified")
                 with self.assertRaises(installer["Problem"]):
                     installer["release"](extracted)
@@ -113,6 +118,8 @@ class PackageTests(unittest.TestCase):
         self.package(target, reject="VERSION")
         self.assertFalse(target.exists())
         (self.repo / "VERSION").write_bytes(b"1.0.0\r\n")
+        self.package(target, reject="VERSION")
+        (self.repo / "VERSION").write_bytes(b"1.1.0\r\n")
         self.package(target)
         archive = (target / ARCHIVE).read_bytes()
         self.package(target, reject="已存在")
