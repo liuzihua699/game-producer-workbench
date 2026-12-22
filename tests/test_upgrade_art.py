@@ -69,10 +69,16 @@ class UpgradeTests(unittest.TestCase):
         if not source:
             if not shutil.which("git") or not (ROOT / ".git").exists():
                 self.skipTest("需要本地 1.0.0 提交或 WORKBENCH_TEST_V100_APP")
-            archive = subprocess.run(["git", "-C", str(ROOT), "archive", "--format=zip", V100,
-                                      "App/Production"], capture_output=True, timeout=30)
+            git = ["git", "-C", str(ROOT)]
+            archive = subprocess.run([*git, "archive", "--format=zip", V100, "App/Production"],
+                                     capture_output=True, timeout=30)
             if archive.returncode:
-                self.skipTest("本地缺少 1.0.0 提交，可用 WORKBENCH_TEST_V100_APP 指定原版 App")
+                # 只有明确缺少旧提交时才能跳过。Git 配置、权限或归档故障必须使回归失败。
+                probe = subprocess.run([*git, "cat-file", "--batch-check=%(objecttype)"],
+                                       input=(V100 + "\n").encode(), capture_output=True, timeout=30)
+                if probe.returncode == 0 and probe.stdout.strip() == (V100 + " missing").encode():
+                    self.skipTest("本地缺少 1.0.0 提交，浅克隆可用 WORKBENCH_TEST_V100_APP 指定原版 App")
+                self.fail(f"git archive 读取 1.0.0 失败（退出码 {archive.returncode}），请检查 Git 配置及仓库")
             with zipfile.ZipFile(io.BytesIO(archive.stdout)) as package:
                 payload = {n.removeprefix("App/"): package.read(n) for n in package.namelist()
                            if not n.endswith("/")}
@@ -203,7 +209,7 @@ class UpgradeTests(unittest.TestCase):
         (self.game / name).write_bytes(old)
         # 模拟后段提交失败，前面已放置的新文件和已替换的原件都须恢复。
         with patch.object(sys, "path", sys.path.copy()), patch.dict(sys.modules), \
-                patch.dict(os.environ, self.env):
+                patch.object(os, "environ", self.env.copy()):
             module = runpy.run_path(str(APP / TOOL))
             with unittest.mock.patch("pathlib.Path.cwd", return_value=self.game):
                 args = type("Args", (), dict(rollback=None, apply=True))

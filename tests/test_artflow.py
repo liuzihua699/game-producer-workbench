@@ -148,7 +148,7 @@ class ArtFlowTests(unittest.TestCase):
         self.assertEqual(image["sha256"], hashlib.sha256(IMAGE).hexdigest())
         self.assertEqual((asset["previewIndex"], asset["status"]), (-1, "ok"))
         self.update("rework", "draw", "--reviewer", "game_visual", reject="不能自审")
-        with patch.dict(os.environ, self.env), patch.dict(sys.modules), \
+        with patch.object(os, "environ", self.env.copy()), patch.dict(sys.modules), \
                 patch.object(sys, "path", [str(APP / "Production/Desk"), *sys.path]):
             from service.portfolio import Portfolio
 

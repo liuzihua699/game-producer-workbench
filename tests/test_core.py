@@ -270,7 +270,7 @@ class CoreTests(unittest.TestCase):
         for root in (self.a, self.b):
             (root / "Production/Desk/service/__init__.py").write_text("raise RuntimeError()", encoding="utf-8")
         self.assertTrue(all(row["available"] for row in self.studio("status")["projects"]))
-        with patch.dict(os.environ, self.env), patch.dict(sys.modules), \
+        with patch.object(os, "environ", self.env.copy()), patch.dict(sys.modules), \
                 patch.object(sys, "path", [str(APP / "Production/Desk"), *sys.path]):
             from service.portfolio import Portfolio
 
