@@ -345,6 +345,11 @@ fixture.Stages(["design:start", "design:done", "tripo:skip", "test:assign", "tes
 one = Read().Tasks.Single(x => x.Id == "TEST-001");
 Test(one.Stages.Select(x => x.State).SequenceEqual(["done", "skipped", "active"]) && one.Stages[2].Role == "复核", "ordered events, skip and reassignment");
 Test(one.Events.Length == 5, "progress history");
+Test(one.Updated == one.Reports[0].At, "a recent team report moves the task forward");
+fixture.Stages(["design:start", "design:done", "tripo:start", "tripo:done", "test:start", "design:rework", "test:rework"]);
+one = Read().Tasks.Single(x => x.Id == "TEST-001");
+Test(one.Updated == one.Events[^1].At && one.Updated > one.Stages.Max(s => s.At),
+    "rework of an already queued stage still counts as a timeline event");
 fixture.Stages(["design:done", "tripo:skip", "test:start", "design:rework"]);
 Test(Read().Tasks.Single(x => x.Id == "TEST-001").Stages.All(s => s.State == "queued"), "invalidate downstream work on rework");
 fixture.Stages(["design:done", "tripo:start", "tripo:reserve", "tripo:settle:unknown"]);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { TaskStatus } from '@/components/progress'
+import { TaskTime, type TimeField } from './task-time'
 import { Input } from '@/components/ui/input'
 import type { Task, Show, OutputFilter } from '@/model'
 import { Cover, FileList, KindFilter } from '@/features/library'
@@ -52,11 +53,13 @@ export function FilesButton({
 
 export function ResultRows({
   tasks,
+  field,
   show,
   catalog,
   filter,
 }: {
   tasks: Task[]
+  field: TimeField
   show: Show
   catalog: Catalog
   filter: OutputFilter
@@ -96,6 +99,7 @@ export function ResultRows({
                 <span>{t.id}</span>
                 <TaskStatus task={t} />
                 <span>{t.owner}</span>
+                <TaskTime task={t} field={field} />
               </div>
               <h2>
                 <button

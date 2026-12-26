@@ -145,10 +145,132 @@ async function run(browser) {
   if (process.argv.includes('--status'))
     await require('./browser-status.cjs')({ page, packet, nav, button, tab, snap, size })
   if (process.argv.includes('--updates'))
-    await require('./browser-updates.cjs')({ page, packet, nav, button, tab, sheet, close, snap, size })
-  if (process.argv.includes('--check'))
+    await require('./browser-updates.cjs')({
+      page,
+      packet,
+      nav,
+      button,
+      tab,
+      sheet,
+      close,
+      snap,
+      size,
+    })
+  if (process.argv.includes('--check')) {
+    await checkTaskOrder({ page, packet, nav, button })
     await check({ page, packet, nav, button, tab, sheet, open, close, snap, size, desk })
+  }
   assert.deepEqual(failures, [])
+}
+
+async function checkTaskOrder({ page, packet, nav, button }) {
+  const now = Date.now()
+  const fixture = structuredClone(packet)
+  const make = (id, created, updated) => ({
+    ...fixture.data.tasks[0],
+    id,
+    title: '样例任务 ' + id,
+    state: 'active',
+    updated: now + updated,
+    history: [{ action: 'new', at: now + created, note: '' }],
+    changes: '',
+    submission: undefined,
+    stages: [],
+    events: [],
+    reports: [],
+    assigned: [],
+  })
+  const old = make('T-001', -9000, -2000)
+  Object.assign(old, { state: 'done', changes: '旧版交付' })
+  const fresh = make('T-1000', -1000, -1000)
+  const tied = make('T-999', -1000, -1000)
+  const revised = make('T-010', -8000, 0)
+  fixture.data.tasks = [old, tied, revised, fresh]
+  const items = fixture.data.tasks.map((t, i) => ({
+    id: 'f' + i,
+    path: 'art/' + t.id + '.png',
+    title: t.title,
+    kind: '原画',
+    medium: '立绘',
+    label: i === 0 ? '正式选稿' : '新版',
+    edition: '',
+    format: 'PNG',
+    preview: 'source',
+    tasks: [t.id],
+    at: t.updated,
+    bytes: 42,
+    note: '',
+    poster: '',
+    rig: '',
+    textures: [],
+    historical: false,
+    origins: [
+      {
+        task: t.id,
+        source: i === 0 ? 'submission' : 'stage',
+        step: '',
+        stage: '',
+        at: t.updated,
+      },
+    ],
+  }))
+  // Category selection is only shown when multiple types are available.
+  items.push({ ...items[0], id: 'guide', kind: '文档', path: 'art/guide.txt', format: 'TXT' })
+  await page.evaluate(
+    ({ fixture, items }) => {
+      window.mockLibrary = { items, warnings: [] }
+      window.deliver(fixture)
+    },
+    { fixture, items }
+  )
+  await nav('任务列表')
+  const sort = page.getByLabel('任务排序')
+  const checkRows = async (expected, outputs = false) => {
+    const key = outputs ? 'data-task-output' : 'data-task'
+    const rows = page.locator(outputs ? '[data-task-output]' : 'tbody [data-task]')
+    await rows.first().waitFor()
+    assert.deepEqual(
+      await rows.evaluateAll((els, k) => els.map((e) => e.getAttribute(k)), key),
+      expected.map((t) => t.id)
+    )
+  }
+  const updated = [revised, fresh, tied, old]
+  const created = [fresh, tied, revised, old]
+  await checkRows(updated)
+  assert.equal(await sort.inputValue(), '更新')
+  assert.equal(await page.locator('th[aria-sort=descending]').innerText(), '更新')
+  assert.equal(
+    await page.locator('tbody tr:first-child time:visible').getAttribute('datetime'),
+    new Date(now).toISOString()
+  )
+  await sort.selectOption('创建')
+  await checkRows(created)
+  await button('任务成果').click()
+  await checkRows(created, true)
+  await sort.selectOption('更新')
+  await page.locator('[data-kind-row] [data-kind=原画]').click()
+  await checkRows(updated, true)
+  await button('任务进度').click()
+  await page.locator('thead').getByRole('button', { name: '更新' }).click()
+  await page.getByRole('menuitem', { name: '升序' }).click()
+  await checkRows([...updated].reverse())
+  await page.locator('thead').getByRole('button', { name: '更新' }).click()
+  await page.getByRole('menuitem', { name: '恢复默认顺序' }).click()
+  await checkRows(updated)
+  old.updated = now + 1000
+  await page.evaluate((p) => window.deliver(p), fixture)
+  await page.waitForFunction(
+    () => document.querySelector('tbody [data-task]')?.dataset.task === 'T-001'
+  )
+  await checkRows([old, revised, fresh, tied])
+  await nav('项目概览')
+  await page.evaluate((p) => {
+    delete window.mockLibrary
+    window.deliver(p)
+  }, packet)
+  console.log(
+    'PASS default chronology, ties, time field, result category, sort reset and live updates'
+  )
 }
 
 async function check({ page, packet, nav, button, tab, sheet, open, close, snap, size, desk }) {

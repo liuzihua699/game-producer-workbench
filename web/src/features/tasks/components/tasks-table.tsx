@@ -40,6 +40,8 @@ import type { Catalog } from '@/features/library/use-catalog'
 import { hasDelivery, ResultRows, LooseFiles } from '../outputs'
 import { taskColumns } from './tasks-columns'
 
+const newest: SortingState = [{ id: '更新', desc: true }]
+
 const titles: Record<Filter, string> = {
   ...states,
   all: '任务列表',
@@ -77,29 +79,17 @@ export function TasksTable({ model, catalog, filter = 'all', show, go }: Props) 
   )
   const data = useMemo(() => {
     if (!results) return base
-    const priority = new Map<string, number>()
-    const rows = base.filter((t) => {
-      const group = index?.linked.get(t.id)
-      const delivered = hasDelivery(t)
-      if (kind === '全部') {
-        priority.set(t.id, Number(delivered))
-        return !!group?.outputs.length || delivered
-      }
-      const matches = group?.outputs.filter((a) => matchesType(a, kind, medium))
-      if (!matches?.length || !group) return false
-      // In a category, surface actual submissions before incidental stage files.
-      const selected = matches.some((a) => a.label === '正式选稿')
-      const submitted = group.submission.some((a) => matchesType(a, kind, medium))
-      const tier = selected ? 4 : submitted ? 3 : delivered ? 2 : 1
-      priority.set(t.id, tier + (0.5 * matches.length) / group.outputs.length)
-      return true
+    return base.filter((t) => {
+      const files = index?.linked.get(t.id)?.outputs
+      return kind === '全部'
+        ? !!files?.length || hasDelivery(t)
+        : files?.some((a) => matchesType(a, kind, medium))
     })
-    return rows.sort(
-      (a, b) => priority.get(b.id)! - priority.get(a.id)! || b.updated - a.updated
-    )
   }, [base, results, kind, medium, index])
-  const columns = useMemo(() => taskColumns(show, catalog), [show, catalog])
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sorting, setSorting] = useState<SortingState>(newest)
+  const order = sorting[0]
+  const field = order.id === '创建' ? '创建' : '更新'
+  const columns = useMemo(() => taskColumns(show, catalog, field), [show, catalog, field])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [globalFilter, setQuery] = useState('')
   const [columnFilters, setFilters] = useState<ColumnFiltersState>([])
@@ -129,11 +119,15 @@ export function TasksTable({ model, catalog, filter = 'all', show, go }: Props) 
       pagination,
     },
     enableRowSelection: false,
+    enableMultiSort: false,
     getRowId: (t) => t.id,
     autoResetPageIndex: false,
     onSortingChange: (value) => {
       resetPage()
-      setSorting(value)
+      setSorting((previous) => {
+        const next = typeof value === 'function' ? value(previous) : value
+        return next.length ? next : newest
+      })
     },
     onColumnVisibilityChange: setColumnVisibility,
     getColumnCanGlobalFilter: (c) => c.id === '任务',
@@ -254,6 +248,20 @@ export function TasksTable({ model, catalog, filter = 'all', show, go }: Props) 
               {anyOther && <option value='none'>未归入迭代</option>}
             </Choice>
           )}
+          <Choice
+            label='任务排序'
+            value={order.id === field && order.desc ? field : 'custom'}
+            className='w-30 [&_select]:h-9 [&_select]:text-sm [&_svg]:top-2.5'
+            onChange={(id) => table.setSorting([{ id, desc: true }])}
+          >
+            <option value='更新'>最近更新</option>
+            <option value='创建'>最新创建</option>
+            {(order.id !== field || !order.desc) && (
+              <option value='custom' disabled>
+                {order.id + (order.desc ? '降序' : '升序')}
+              </option>
+            )}
+          </Choice>
         </DataTableToolbar>
         {catalog.error && (
           <p role='alert' className='text-sm text-muted-foreground'>
@@ -278,6 +286,7 @@ export function TasksTable({ model, catalog, filter = 'all', show, go }: Props) 
             <KindFilter files={possible} kind={kind} medium={medium} onChange={onKind} />
             <ResultRows
               tasks={table.getRowModel().rows.map((r) => r.original)}
+              field={field}
               catalog={catalog}
               filter={{ kind, medium, query: globalFilter }}
               show={show}
@@ -294,6 +303,13 @@ export function TasksTable({ model, catalog, filter = 'all', show, go }: Props) 
                         <TableHead
                           key={header.id}
                           colSpan={header.colSpan}
+                          aria-sort={
+                            header.column.getIsSorted() === 'desc'
+                              ? 'descending'
+                              : header.column.getIsSorted() === 'asc'
+                                ? 'ascending'
+                                : undefined
+                          }
                           className={cn(
                             header.column.columnDef.meta?.className,
                             header.column.columnDef.meta?.thClassName

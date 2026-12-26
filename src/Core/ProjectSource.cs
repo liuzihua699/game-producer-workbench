@@ -185,7 +185,8 @@ public sealed class ProjectSource(string registry)
                 foreach (var person in stages.Select(s => s.Role).Distinct())
                     if (person.Length > 0 && !contributors.Any(a => a.Role == person))
                         contributors.Add(new(person, "", "参与", ""));
-                var at = history.Select(h => h.At).Concat(stages.Select(s => s.At))
+                // A rework can leave a queued stage unchanged. Its event still updates the task.
+                var at = history.Select(h => h.At).Concat(events.Select(e => e.At))
                     .Concat(updates.Select(r => r.At)).DefaultIfEmpty().Max();
                 list.Add(new(taskId, row.Text("title"), state, owner, reviewer,
                     row.Text("goal"), row.Text("changes"), row.Text("risk"), row.Text("reason"), row.Text("verdict"),

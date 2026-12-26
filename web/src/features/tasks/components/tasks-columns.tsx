@@ -1,6 +1,7 @@
 import { type ColumnDef, type HeaderContext, type FilterFn } from '@tanstack/react-table'
 import { DataTableColumnHeader } from '@/components/data-table/column-header'
-import { Age, StepMeter, TaskStatus } from '@/components/progress'
+import { StepMeter, TaskStatus } from '@/components/progress'
+import { compareTime, taskTime, TaskTime, type TimeField } from '../task-time'
 import { FilesButton } from '../outputs'
 import type { Catalog } from '@/features/library/use-catalog'
 import { taskTone, type Task, type Show } from '@/model'
@@ -19,7 +20,11 @@ const filterFn: FilterFn<Task> = (row, id, values: string[]) =>
   values.includes(row.getValue(id))
 const byStatus = ['active', 'review', 'blocked', 'queued', 'done', 'cancelled']
 
-export const taskColumns = (show: Show, catalog: Catalog): ColumnDef<Task>[] => [
+export const taskColumns = (
+  show: Show,
+  catalog: Catalog,
+  field: TimeField
+): ColumnDef<Task>[] => [
   {
     id: '编号',
     accessorKey: 'id',
@@ -36,7 +41,7 @@ export const taskColumns = (show: Show, catalog: Catalog): ColumnDef<Task>[] => 
     enableHiding: false,
     enableGlobalFilter: true,
     meta: { className: 'ps-4 pe-4' },
-    cell: ({ row: { original: t } }) => (
+    cell: ({ row: { original: t }, table }) => (
       <button
         className='block w-full text-start focus-visible:outline-ring'
         type='button'
@@ -47,11 +52,14 @@ export const taskColumns = (show: Show, catalog: Catalog): ColumnDef<Task>[] => 
         title={[t.id, t.title, t.detail].filter(Boolean).join('\n')}
       >
         <span className='block truncate text-base leading-6 font-medium'>{t.title}</span>
-        {t.detail && (
-          <span className='mt-0.5 block truncate text-sm leading-5 text-muted-foreground'>
-            {t.detail}
-          </span>
-        )}
+        <span className='mt-0.5 flex gap-2 text-sm leading-5 text-muted-foreground'>
+          {table.getColumn(field)?.getIsVisible() && (
+            <span className='@4xl/content:hidden'>
+              <TaskTime task={t} field={field} />
+            </span>
+          )}
+          <span className='truncate'>{t.detail}</span>
+        </span>
       </button>
     ),
   },
@@ -97,10 +105,12 @@ export const taskColumns = (show: Show, catalog: Catalog): ColumnDef<Task>[] => 
     cell: ({ row }) => <FilesButton task={row.original} catalog={catalog} show={show} />,
   },
   {
-    id: '更新',
-    accessorKey: 'updated',
+    id: field,
+    accessorFn: (t) => taskTime(t, field),
+    sortingFn: (a, b) => compareTime(a.original, b.original, field),
+    sortDescFirst: true,
     header,
     meta: { className: 'w-28 @max-4xl/content:hidden' },
-    cell: ({ row }) => <Age at={row.original.updated} />,
+    cell: ({ row }) => <TaskTime task={row.original} field={field} />,
   },
 ]
