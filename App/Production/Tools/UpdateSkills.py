@@ -15,7 +15,7 @@ from pathlib import Path
 TOOL = Path(__file__).absolute()
 APP = TOOL.parents[2]
 DESK = APP / "Production/Desk"
-VERSION = "1.4.0"
+VERSION = "2.0.0"
 BACKUPS = "Work/Desk/skill-upgrades"
 START = "Production/Start.md"
 SKILLS = ".agents/skills/"
@@ -42,7 +42,11 @@ PRODUCER_130 = "ed81c52ad236786f88d52ae6af1df72089262ca57014c39e5b21e79da5832faa
 ART_130 = "32138f222059cfec79c4c348a2c6474068ac927b75980c6bc0c65fed5ced7b2f"
 PRODUCER_131 = "2d9a1a57ac8a84bcc6ef0d05ccc0393f2512547bca80aa6cbc750404a0892a2d"
 ART_131 = "92ffb9daa47c8f756eb20b0bc2cb6a87065e3c15b64b07d3189456e5bd2561ab"
-HISTORICAL = {"1.3.0": (PRODUCER_130, ART_130), "1.3.1": (PRODUCER_131, ART_131)}
+PRODUCER_140 = "f1c99af4b8f17bf204defa329d35b22306d53b3b6dc6f7e54e827e36a8f847cc"
+ART_140 = "88f9522bddb8a7a2efc6f0b29b17d6f7f43e2108485898416ebd886869312feb"
+START_140 = "8974dac5948722bf2a636cc4ce8973846f506f18e484b7db613bccdd00436c84"
+HISTORICAL = {"1.3.0": (PRODUCER_130, ART_130), "1.3.1": (PRODUCER_131, ART_131),
+              "1.4.0": (PRODUCER_140, ART_140)}
 START_130 = "46e1c3687b2fad7126d29fa0ece0daee731d4d81cf0e44d165d6abae37de9b8f"
 
 
@@ -159,7 +163,7 @@ def plan_hashes(before, target):
         require(optional_art, "缺少原版美术技能，请核对项目备份")
     eligible = PRODUCER | (ART_FILES if art else set())
     kept = []
-    if before[START] in LEGACY_START or before[START] == START_130:
+    if before[START] in LEGACY_START or before[START] in (START_130, START_140):
         eligible.add(START)
     elif before[START] != target[START]:
         kept.append(START)
@@ -233,12 +237,15 @@ def restore_plan(root, project, target, before, key):
     expected = hashes(target)
     if record["version"] in HISTORICAL:
         producer_pin, art_pin = HISTORICAL[record["version"]]
+        # From 1.4.0 on, the pinned art menu includes art-direction.
+        complete = record["version"] == "1.4.0"
+        menu = ART_FILES if complete else OLD_ART_FILES
         require(fingerprint(installed, PRODUCER) == producer_pin
-                and all(installed[n] is originals[n] is None for n in ADDED)
-                and (all(installed[n] is originals[n] is None for n in OLD_ART_FILES)
-                     or fingerprint(installed, OLD_ART_FILES) == art_pin),
+                and (complete or all(installed[n] is originals[n] is None for n in ADDED))
+                and (all(installed[n] is originals[n] is None for n in menu)
+                     or fingerprint(installed, menu) == art_pin),
                 f"备份目标与 {record['version']} 原装技能不符，请先还原后续更新")
-        expected = installed | {START: START_130}
+        expected = installed | {START: START_140 if complete else START_130}
     version, changes, kept = plan_hashes(originals, expected)
     require(version == record.get("fromVersion") and changes == record["changes"],
             "备份不是原装技能的完整更新")

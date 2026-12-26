@@ -1,6 +1,6 @@
 # 给安装者和 AI 助手
 
-安装仅涉及当前 Windows 用户。下载来自 [liuzihua699/game-producer-workbench 的正式发布页](https://github.com/liuzihua699/game-producer-workbench/releases/latest)。用户只要求安装时，到自检通过即结束。接入游戏、升级已有版本、安装系统依赖和公开资料分别处理。
+安装仅涉及当前 Windows 用户。桌面程序从 2.0 起为「团队进度」。安装包可以从源码构建，也可在发布后下载自 [liuzihua699/game-producer-workbench 的正式发布页](https://github.com/liuzihua699/game-producer-workbench/releases/latest)。用户只要求安装时，到自检通过即结束。接入游戏、升级已有版本、安装系统依赖和公开资料分别处理。
 
 **默认离线。** 获取安装包并备齐本机依赖后即可安装和使用。安装、自检、升级与新建项目均不接入 Tripo，不要求登录或购买积分，不安装 Blender，不修改客户端的 MCP 配置。使用本地审图时再按 [Blender 说明](BLENDER.md) 准备。使用云端服务时再按[美术流程](ART.md)确认当次授权。
 
@@ -14,13 +14,15 @@ py -3.12 -I -B -S -X utf8 -c "import sys,struct; print(sys.version, struct.calcs
 dotnet.exe --list-runtimes
 ```
 
-Python 应显示 3.12、AMD64 和 64。没有 `py` 启动器时，核实 `python.exe` 版本后，以下所有 `py -3.12` 都可换成该命令或同一解释器的完整路径。窗口优先找系统登记的 Python 3.12，然后查常见安装目录和 PATH。只在虚拟环境里存在的解释器可能无法被桌面程序发现。
+Python 应显示 3.12、AMD64 和 64。没有 `py` 启动器时，核实 `python.exe` 版本后，以下所有 `py -3.12` 都可换成该命令或同一解释器的完整路径。Python 用于安装器和制作人命令。桌面窗口由 .NET 直接读取本机项目资料。
+
+桌面端需要 Microsoft Edge WebView2 运行时，安装预检结果中的 `webview2` 返回检测到的注册版本。显示 `null` 时，请核实本机是否提供了 WebView2。
 
 运行时列表应含 `Microsoft.WindowsDesktop.App 10.0.x`。缺少依赖时，说明缺少哪一项，取得安装依赖的授权后再从 [Python](https://www.python.org/downloads/windows/) 或 [Microsoft](https://dotnet.microsoft.com/download/dotnet/10.0) 获取对应 x64 版本。无需安装 Python 包或 .NET SDK。请勿关闭系统防护、绕过安全提示或用管理员权限覆盖已有文件。
 
 ## 2　下载并核对同一版本的两个附件
 
-读取最新正式发布的标签。下例只下载这个标签下的 Windows ZIP 和独立校验文件，校验成功后解压到全新本地目录。不要在游戏、已安装的程序或技能目录里解压，也不要把日志、脚本或下载的校验文件放进解压目录。
+确认正式发布标签为 2.0.0 或更新版本。若最新标签仍为 1.x，请使用[源码构建](https://github.com/liuzihua699/game-producer-workbench/blob/main/docs/DEVELOPMENT.md)生成的完整安装包。下例只下载这个标签下的 Windows ZIP 和独立校验文件，校验成功后解压到全新本地目录。不要在游戏、已安装的程序或技能目录里解压，也不要把日志、脚本或下载的校验文件放进解压目录。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -89,13 +91,14 @@ if ($code -ne 0 -or $verified.ok -ne $true -or $verified.state -ne 'verified') {
 
 | 位置 | 内容 |
 | --- | --- |
-| `%LOCALAPPDATA%\GameProducerWorkbench\App` | 程序、只读运行库与新项目模板 |
+| `%LOCALAPPDATA%\GameProducerWorkbench\App` | 「团队进度」桌面程序、依赖、使用说明与新项目模板 |
 | `%USERPROFILE%\.agents\skills\game-producer` | 游戏制作人总入口 |
 | `%USERPROFILE%\.agents\skills\producer-projects` | 接入、改名、归档和恢复 |
 | `%USERPROFILE%\.agents\skills\producer-ask` | 答疑、进度、风险与用法，接入游戏前也可提问 |
 | `%USERPROFILE%\.agents\skills\producer-doctor` | 离线检查工作台、当前项目和可选美术工具 |
-| 当前用户的桌面 | `游戏制作人工作台.lnk` |
-| `%LOCALAPPDATA%\GameProducerWorkbench` | 安装记录、使用后生成的 `projects.json` 索引和 `appearance.json` 外观偏好 |
+| 当前用户的桌面 | `团队进度.lnk` |
+| `%LOCALAPPDATA%\GameProducerWorkbench` | 安装记录、使用后生成的 `projects.json` 索引，保留原有外观配置 |
+| `%LOCALAPPDATA%\TeamProgress` | 上次打开的项目编号与 WebView2 本机缓存 |
 
 ## 4　接入与验证
 

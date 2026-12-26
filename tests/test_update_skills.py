@@ -27,6 +27,7 @@ SKILLS = ".agents/skills/"
 HELP = SKILLS + "producer-help/"
 BACKUPS = "Work/Desk/skill-upgrades"
 VERSIONS = {
+    "1.4.0": "56e6ce34ce5e77248ba490d80585287d057c5336",
     "1.3.1": "547876add63bfdde884fe2fa02fe5ecac78714cd",
     "1.3.0": "9655c3f2a331bd2db71bd0a8db0afd3db47f2c80",
     "1.0.0": "b9454e3276c9e7b85f633fc86a47708d286a55ab",
@@ -123,7 +124,7 @@ class MenuUpdateTests(unittest.TestCase):
                 self.assertEqual(report["state"], "ready")
                 expected = {n for n, data in legacy(version).items()
                             if n.startswith(HELP) or data != (APP / STARTER / n).read_bytes()}
-                if version != "1.0.0":
+                if version not in ("1.0.0", "1.4.0"):
                     expected.update(DIRECTION + part for part in ("SKILL.md", "agents/openai.yaml"))
                 self.assertEqual(set(report["changes"]), expected)
                 self.assertEqual(snapshot(self.home), before)
@@ -147,11 +148,41 @@ class MenuUpdateTests(unittest.TestCase):
                 self.assertEqual(snapshot(self.game), after)
                 self.assertEqual(self.call("--rollback", key)["state"], "rolled-back")
                 restored = snapshot(self.game)
-                self.assertFalse(any(name.startswith(DIRECTION) for name in restored))
+                self.assertEqual({n for n in restored if n.startswith(DIRECTION)},
+                                 {n for n in original if n.startswith(DIRECTION)})
                 for name, (data, _) in original.items():
                     self.assertEqual(restored[name][0], data, name)
                 self.assertEqual(self.call("--rollback", key)["state"], "unchanged")
                 self.assertEqual(snapshot(self.game), restored)
+
+    def test_140_menu_backup_restores_after_reversing_desktop_update(self):
+        # Build the old receipt from the pinned public templates, without
+        # executing an old installer or trusting any project script.
+        self.seed("1.4.0")
+        project = json.loads((self.game / "Production/Desk/catalog/project.json").read_bytes())
+        source, target = legacy("1.3.1"), legacy("1.4.0")
+        digest = lambda b: hashlib.sha256(b).hexdigest() if b is not None else None
+        changes = {n: [digest(source.get(n)), digest(target[n])] for n in sorted(target)
+                   if target[n] != source.get(n)}
+        receipt = dict(schema=1, version="1.4.0", project=project["id"], nonce="0" * 32,
+                       fromVersion="1.3.1", changes=changes)
+        raw = json.dumps(receipt).encode()
+        key = digest(raw)[:32]
+        folder = self.game / BACKUPS / key
+        folder.mkdir(parents=True)
+        (folder / "manifest.json").write_bytes(raw)
+        (folder / "complete").write_bytes(b"ok\n")
+        for i, name in enumerate(sorted(changes)):
+            if name in source:
+                (folder / f"{i}.before").write_bytes(source[name])
+        result = self.call("--apply")
+        self.assertEqual(set(result["changes"]), {START, SKILLS + "producer-workbench/SKILL.md"})
+        self.call("--rollback", key, reject="拒绝回滚")
+        self.call("--rollback", result["backup"])
+        self.assertEqual(self.call("--rollback", key)["state"], "rolled-back")
+        for name, data in source.items():
+            self.assertEqual((self.game / name).read_bytes(), data)
+        self.assertFalse((self.game / DIRECTION / "SKILL.md").exists())
 
     def test_131_custom_files_and_new_skill_collision_are_read_only(self):
         self.seed("1.3.1")
@@ -312,11 +343,11 @@ class MenuUpdateTests(unittest.TestCase):
         shutil.copytree(ROOT / "skills/producer-ask", ask)
         tool = app / TOOL
         (home / "VERSION").write_bytes(b"1.2.1")
-        self.call("--apply", tool=tool, reject="1.4.0")
+        self.call("--apply", tool=tool, reject="2.0.0")
         files = {prefix + n: hashlib.sha256(data).hexdigest()
                  for base, prefix in ((app, "App/"), (ask, "skills/producer-ask/"))
                  for n, (data, _) in snapshot(base).items()}
-        receipt = dict(schema=1, product="GameProducerWorkbench", sandbox=True, version="1.4.0",
+        receipt = dict(schema=1, product="GameProducerWorkbench", sandbox=True, version="2.0.0",
                        files=files, shortcut=None)
         marker = home / ".workbench-install.json"
         marker.write_bytes(json.dumps(receipt).encode())

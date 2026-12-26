@@ -242,7 +242,7 @@ class UpgradeTests(unittest.TestCase):
                     self.assertEqual(after[name][0], originals[name][0], name)
                 self.assertTrue(set(result["add"]).isdisjoint(after))
 
-    def test_130_menu_then_140_and_reverse_restores_originals(self):
+    def test_130_menu_then_200_and_reverse_restores_originals(self):
         original = self.original_app()
         previous = self.original_app("1.3.0")
         for i, version in enumerate(v for v in RELEASES if v != "1.3.1"):
@@ -260,7 +260,7 @@ class UpgradeTests(unittest.TestCase):
                 installed = snapshot(self.game)
                 self.assertEqual(self.upgrade("--check")["state"], "unchanged" if i else "ready")
                 second = json.loads(self.call(APP / MENU, "--apply"))
-                self.assertEqual((second["fromVersion"], second["version"]), ("1.3.0", "1.4.0"))
+                self.assertEqual((second["fromVersion"], second["version"]), ("1.3.0", "2.0.0"))
                 self.assertEqual(len(second["changes"]), 24 if i == 1 else 25 if i else 13)
                 updated = snapshot(self.game)
                 self.call(APP / MENU, "--rollback", first["backup"], reject="拒绝回滚")
@@ -537,8 +537,8 @@ class UpgradeTests(unittest.TestCase):
         app = self.home / "程序/App"
         shutil.copytree(APP / "Production", app / "Production")
         (app.parent / "VERSION").write_bytes(b"1.2.1")
-        self.call(app / TOOL, "--check", reject="1.4.0")
-        receipt = dict(schema=1, product="GameProducerWorkbench", version="1.4.0",
+        self.call(app / TOOL, "--check", reject="2.0.0")
+        receipt = dict(schema=1, product="GameProducerWorkbench", version="2.0.0",
                        files={"App/" + name: hashlib.sha256(entry[0]).hexdigest()
                               for name, entry in snapshot(app).items()})
         (app.parent / ".workbench-install.json").write_text(json.dumps(receipt), encoding="utf8")

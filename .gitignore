@@ -22,3 +22,11 @@ obj/
 *.lnk
 .DS_Store
 Thumbs.db
+
+node_modules/
+dist/
+packages/
+.artifacts/
+UserData/
+*.log
+*.local

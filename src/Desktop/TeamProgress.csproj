@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TeamProgress</AssemblyName>
+    <Product>团队进度</Product>
+    <Title>团队进度</Title>
+    <Version>2.0.0</Version>
+    <RootNamespace>TeamProgress</RootNamespace>
+    <DebugType>none</DebugType>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
+    <PublishSingleFile>false</PublishSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\TeamProgress.Core.csproj"/>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50"/>
+    <EmbeddedResource Include="..\..\web\dist\**\*" Exclude="..\..\web\dist\*.md" LogicalName="site/%(RecursiveDir)%(Filename)%(Extension)"/>
+    <Content Include="..\..\web\dist\third-party.md" Link="licenses\third-party.md" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="..\..\licenses\**\*" Link="licenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <InternalsVisibleTo Include="DeskSmoke"/>
+  </ItemGroup>
+  <Target Name="EnsureWeb" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('..\..\web\dist\index.html')" Text="Run pnpm run build from web first." />
+  </Target>
+</Project>

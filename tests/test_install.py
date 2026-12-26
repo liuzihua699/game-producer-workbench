@@ -61,7 +61,7 @@ class InstallTests(unittest.TestCase):
         self.package.mkdir()
         shutil.copyfile(SCRIPT, self.package / "install.py")
         for key in ("App/" + installer.EXE, "App/Production/Desk/server.py",
-                    *installer.DIRECTION_COMPONENTS,
+                    *installer.DIRECTION_COMPONENTS, *installer.DESKTOP_COMPONENTS,
                     "App/Production/Desk/Templates/项目/board.py",
                     "skills/game-producer/SKILL.md", "skills/producer-projects/SKILL.md",
                     "skills/game-producer/agents/openai.yaml",
@@ -78,7 +78,7 @@ class InstallTests(unittest.TestCase):
                 path.write_bytes(key.encode())
         (self.base / "json.py").write_text(
             f"open({str(self.sentinel)!r}, 'w').close()\n", encoding="utf-8")
-        self.version("1.4.0")
+        self.version("2.0.0")
 
     def version(self, number):
         (self.package / "VERSION").write_bytes((number + "\n").encode())
@@ -179,7 +179,7 @@ class InstallTests(unittest.TestCase):
         exe = self.package / "App" / installer.EXE
         exe.unlink()
         self.assertIn("Release", self.invoke("--check", code=4)["next"])
-        self.version("1.4.0")
+        self.version("2.0.0")
         (self.package / "README.md").write_bytes(b"modified")
         self.invoke("--install", code=4)
         manifest(self.package)
@@ -191,8 +191,8 @@ class InstallTests(unittest.TestCase):
         self.invoke("--check", code=4)
         self.assertFalse(self.sandbox.exists())
 
-    def test_140_release_requires_complete_art_direction_components(self):
-        for name in installer.DIRECTION_COMPONENTS:
+    def test_200_release_requires_complete_desktop_and_art_direction_components(self):
+        for name in installer.DIRECTION_COMPONENTS | installer.DESKTOP_COMPONENTS:
             with self.subTest(name=name):
                 file = self.package / name
                 original = file.read_bytes()
@@ -272,7 +272,7 @@ class InstallTests(unittest.TestCase):
                 with mock.patch.object(installer, "validate_installed", side_effect=interrupt):
                     with self.assertRaisesRegex(installer.Problem, "已回滚"):
                         installer.run(self.package, args)
-                self.assertEqual(placed, [(True, True, "1.4.0")])
+                self.assertEqual(placed, [(True, True, "2.0.0")])
                 after = read_only_snapshot(self.sandbox)
                 self.assertEqual(after[0], before[0])
                 self.assertEqual(after[1].keys(), before[1].keys())
@@ -323,7 +323,7 @@ class InstallTests(unittest.TestCase):
         self.version("1.2.1")
         self.invoke("--check", code=4)
         self.assertFalse(self.sandbox.exists())
-        self.version("1.4.0")
+        self.version("2.0.0")
         self.seed_legacy("1.2.1")
         receipt = self.home / installer.RECEIPT
         data = json.loads(receipt.read_bytes())
@@ -479,7 +479,7 @@ class InstallTests(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), b"user modification")
                 path.write_bytes(original)
         (self.home / "App" / "unknown").mkdir()
-        self.version("1.4.1")
+        self.version("2.0.1")
         self.invoke("--upgrade", code=5)
         self.assertTrue((self.home / "App" / "unknown").is_dir())
 
@@ -516,10 +516,35 @@ class InstallTests(unittest.TestCase):
             self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns),
                              before[path.relative_to(self.sandbox).as_posix()])
         self.assertFalse(any(".backup" in str(p) for p in self.sandbox.rglob("*")))
-        self.version("1.4.1")
+        self.version("2.0.1")
         self.invoke("--upgrade")
-        self.version("1.4.0")
+        self.version("2.0.0")
         self.invoke("--upgrade", code=5)
+
+    def test_migrates_only_the_registered_legacy_link_with_rollback(self):
+        self.invoke("--install")
+        old = self.shortcut.with_name(installer.OLD_SHORTCUT)
+        self.shortcut.rename(old)
+        receipt = self.home / installer.RECEIPT
+        saved = json.loads(receipt.read_bytes())
+        saved["version"] = "1.4.0"
+        receipt.write_text(json.dumps(saved), encoding="utf8")
+        before = snapshot(self.sandbox)
+        self.assertEqual(self.invoke("--check")["state"], "upgrade-available")
+        args = installer.parse_args(["--upgrade", "--sandbox-root", str(self.sandbox)])
+        with mock.patch.object(installer, "validate_installed", side_effect=OSError):
+            with self.assertRaises(installer.Problem) as raised:
+                installer.run(self.package, args)
+            self.assertEqual(raised.exception.code, 6)
+        self.assertEqual(snapshot(self.sandbox), before)
+        self.shortcut.write_bytes(b"user link")
+        self.invoke("--upgrade", code=5)
+        self.assertEqual(self.shortcut.read_bytes(), b"user link")
+        self.shortcut.unlink()
+        self.invoke("--upgrade")
+        self.invoke("--verify")
+        self.assertFalse(old.exists())
+        self.assertEqual(installer.digest(self.shortcut), saved["shortcut"])
 
     def test_failed_commit_rolls_back_first_install_and_upgrade(self):
         def failed(action):
@@ -534,10 +559,10 @@ class InstallTests(unittest.TestCase):
         self.assertFalse(self.sandbox.exists())
         self.invoke("--install")
         before = snapshot(self.sandbox)
-        self.version("2.0.0")
+        self.version("2.1.0")
         failed("--upgrade")
         self.assertEqual(snapshot(self.sandbox), before)
-        self.version("1.4.0")
+        self.version("2.0.0")
         self.invoke("--verify")
 
     def test_prerequisite_diagnostics(self):

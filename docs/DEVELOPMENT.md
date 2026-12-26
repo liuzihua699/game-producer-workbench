@@ -11,33 +11,22 @@
 | [App/Production/Desk](../App/Production/Desk) | `studio.py` 管理本机索引。项目中的 `server.py` 是本地命令行入口，提供登记、回报、状态和交接。 |
 | [App/Production/Art](../App/Production/Art) | Blender 后台审图和 MCP stdio 服务、逐项目升级。安装不启动这些命令。 |
 | [App/Production/Tools](../App/Production/Tools) | `board.py` 控制正式任务状态、范围冲突、复核和证据校验。 |
-| [src/Windows](../src/Windows) | WPF 窗口与内嵌的只读 Python 通道。 |
-| [tools/package.py](../tools/package.py) 与 [install.py](../install.py) | 发行文件清单、完整性核对、受管安装与升级。 |
-
-工作台从安装目录加载读取器，经过本机标准输入输出交换请求和结果。项目中的资料按数据读取。窗口约每 1.5 秒核对修订，当前游戏由稳定身份定位。外观偏好只存本机。
-
-业务写入在登记的游戏主目录执行。命令持锁复核索引、项目身份与归档状态。任务在 `Production/Tasks`，记录与回报在 `Production/Records/desk.json`。记录修改只提交编号、当前修订和差异。写入冲突时重新获取状态，由制作人判断如何合并。窗口的阅读位置不参与业务写入。
+| [src/Core](../src/Core) | 只读项目登记、任务和工序，核对项目身份，合并文件变更，按需索引产物。 |
+| [src/Desktop](../src/Desktop) | WinForms 和 WebView2 宿主、离线资源与预览。 |
+| [web/src](../web/src) | React 进度概览、团队、任务、节点图和进度记录。 |
 
 ## Windows x64 构建
 
-准备 Python 3.12 x64 和带 WPF 构建组件的 .NET 10 x64 SDK。运行以下 PowerShell 命令时，当前目录应为本仓库根。无 `py` 启动器时可切换到已核实的同版 `python.exe`。若本机策略不允许执行脚本，请遵循本机的软件审核要求。
+准备 Python 3.12 x64、.NET 10 SDK、Node.js 24、pnpm 11、PowerShell 和 WebView2 运行时。在仓库根目录运行以下命令。
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$work = Join-Path ([IO.Path]::GetTempPath()) ('gpw-build-' + [Guid]::NewGuid().ToString('N'))
-$build = Join-Path $work 'publish'
-$dist = Join-Path $work 'dist'
-& .\src\Windows\Build.ps1 -OutputDir $build
-$exe = Join-Path $build 'GameProducerWorkbench.exe'
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw '缺少构建输出' }
-py -3.12 -I -B -S -X utf8 tools/package.py --exe $exe --output $dist
-if ($LASTEXITCODE -ne 0) { throw '打包失败' }
-Get-ChildItem -LiteralPath $dist
+.\Build.ps1
 ```
 
-构建使用本地 SDK，输出依赖框架的 Windows x64 单文件。运行时还需要发行包中的 `App/Production`。不要将裸 EXE 放进别人的游戏目录，也不要从已使用过的游戏收集文件制作安装包。
-
-打包器显式列出允许分发的文件，将文件顺序、时间和存储方式固定。两个附件分别是 ZIP 和独立的 SHA256 文件。包内的 `SHA256SUMS.txt` 列出除自身外每一个文件。用同一份 EXE 和同样的源文件，在另一个新目录重打包可比较两份 ZIP 的 SHA256。不同 SDK 的构建结果可能不同。
+- 输出目录默认为 `.artifacts`。`TeamProgress-2.0.0-win-x64` 和同名 ZIP 可用作便携客户端。`-DesktopOnly` 仅构建此部分。
+- 默认还会生成以 `-installer` 结尾的目录，包含完整的 `GameProducerWorkbench-win-x64.zip` 和配套 SHA256。安装包使用明确的文件清单，保留原来的 `App\GameProducerWorkbench.exe` 入口，实际运行「团队进度」。项目清单和本机偏好不会装入包内。
+- 可用 `-OutputDirectory` 指定其他目录。`-StoreDirectory` 指定 pnpm 存储位置。只有已按锁文件安装前端依赖时才使用 `-SkipInstall`。
+- [桌面实现与测试](Desktop.md)介绍离线数据流、依赖许可、预览界限和浏览器交互回归。
 
 ## 验证
 
@@ -54,11 +43,11 @@ if ($LASTEXITCODE -ne 0) { throw '回归测试未通过' }
 
 自动化脚本通过后，再用[隔离试装](INSTALL.md#可选的隔离试装)检验实际安装包。新游戏应能按 [项目技能](../App/Production/Desk/starter/.agents/skills/producer-workbench/SKILL.md) 完成以下检查。
 
-1. 空窗口按 `F1` 可以找到接入指引。在「制作人指令」分别复制 `$producer-ask` 和 `$producer-doctor`，确认仅复制指令名。登记两个不同代号、不同目录的虚构游戏。
-2. 在甲游戏写一条讨论并回读，窗口应自动显示。切到乙游戏看不到甲的讨论。允许两款游戏都有自己的 `DIS-001`。
-3. 在甲尝试使用过期修订写回，确认原文不被覆盖。归档甲后确认业务写入被拒绝。
-4. 从任务流程依次打开创建、开始、回报、证据和分工，右侧内容要对应所选节点。这里只能检查已实际生成的步骤。
-5. 在测试游戏的 `Production/Tools/board.py` 执行 `validate`。另查普通岗位交接中没有工具维护内容。
+1. 空窗口提示登记项目。用隔离的项目清单登记两个不同代号、不同目录的虚构游戏。
+2. 在甲游戏登记一项任务，确认概览更新。在乙游戏确认看不到甲的任务。
+3. 检查岗位的多项并行分工。按任务展开节点，打开工序、回报和产物，确认文件版本与任务归属。
+4. 在甲尝试使用过期修订写回，确认原文不被覆盖。归档甲后确认业务写入被拒绝。
+5. 在测试游戏的 `Production/Tools/board.py` 执行 `validate`。检查普通岗位交接中没有工具维护内容。
 
 ## 调整模板
 

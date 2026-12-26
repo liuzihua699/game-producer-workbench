@@ -1,0 +1,119 @@
+/* Use the same small set of cues across KPIs, lists, history and graph nodes.
+   Text has its own contrast target, independently of the bar or dot. */
+:root {
+  --focus-ink: #1d53b4;
+  --focus-tint: #e8f0ff;
+  --track: #e7ecf3;
+}
+.dark {
+  --focus-ink: #a4caff;
+  --focus-tint: #203652;
+  --track: #333b47;
+}
+[data-tone] {
+  --tone-ink: #526076;
+  --tone-fill: #74839b;
+  --tone-soft: color-mix(in srgb, var(--tone-fill) 10%, var(--card));
+}
+[data-tone='active'] {
+  --tone-ink: #1854bc;
+  --tone-fill: #306fe2;
+}
+[data-tone='done'] {
+  --tone-ink: #087052;
+  --tone-fill: #0b926a;
+}
+[data-tone='review'] {
+  --tone-ink: #914d02;
+  --tone-fill: #bc6904;
+}
+[data-tone='blocked'] {
+  --tone-ink: #b42238;
+  --tone-fill: #dc4055;
+}
+[data-tone='suspended'] {
+  --tone-ink: #7041b0;
+  --tone-fill: #8961c7;
+}
+.dark [data-tone] {
+  --tone-ink: #becadc;
+  --tone-fill: #93a6be;
+  --tone-soft: color-mix(in srgb, var(--tone-fill) 15%, var(--card));
+}
+.dark [data-tone='active'] {
+  --tone-ink: #a0caff;
+  --tone-fill: #629fff;
+}
+.dark [data-tone='done'] {
+  --tone-ink: #6ee5bb;
+  --tone-fill: #34c999;
+}
+.dark [data-tone='review'] {
+  --tone-ink: #ffcd73;
+  --tone-fill: #ffb443;
+}
+.dark [data-tone='blocked'] {
+  --tone-ink: #ffa5af;
+  --tone-fill: #fa7082;
+}
+.dark [data-tone='suspended'] {
+  --tone-ink: #d1b5ff;
+  --tone-fill: #b796ff;
+}
+.status-ink {
+  color: var(--tone-ink);
+}
+.status-pill,
+.status-count,
+.metric-icon {
+  color: var(--tone-ink);
+  background: var(--tone-soft);
+}
+.status-pill,
+.status-count {
+  padding: 3px 8px;
+  font-weight: 500;
+  border-radius: 7px;
+  line-height: 20px;
+}
+.status-count {
+  min-width: 26px;
+  padding-block: 1px;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 999px;
+}
+.metric-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+.status-meter {
+  background: var(--track);
+}
+.status-meter > span {
+  background: var(--tone-fill, var(--primary));
+}
+[data-slot='sidebar-menu-button'][data-active='true'] {
+  color: var(--focus-ink);
+  background: var(--focus-tint);
+  font-weight: 600;
+}
+[data-sidebar='sidebar'] [data-slot='dropdown-menu-trigger'] .bg-sidebar-primary {
+  background: #235dc5;
+  color: white;
+}
+@media (forced-colors: active) {
+  .status-meter {
+    outline: 1px solid CanvasText;
+  }
+  .status-meter > span {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .status-pill {
+    outline: 1px solid CanvasText;
+  }
+}

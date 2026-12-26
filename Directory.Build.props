@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep file versions identical in a Git checkout and an exported source archive. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

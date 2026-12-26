@@ -14,6 +14,8 @@ from pathlib import Path
 
 APP = Path(__file__).absolute().parents[2]
 DESK = APP / "Production/Desk"
+# 发行版本独立于项目模板版本。单独更换桌面端不应使已有技能备份失效。
+RELEASE_VERSION = "2.0.0"
 VERSION = "1.4.0"
 
 
@@ -37,7 +39,7 @@ try:
     from service.projects import checked_path, current, writing
     from service.state import Desk
 except (OSError, ImportError, SyntaxError):
-    sys.exit(f"缺少 {VERSION} 组件，请先核对工作台安装。")
+    sys.exit(f"缺少 {RELEASE_VERSION} 组件，请先核对工作台安装。")
 
 LEGACY_VERSIONS = ("1.1.0", "1.2.0", "1.2.1")
 BACKUP_VERSIONS = (*LEGACY_VERSIONS, "1.3.0", "1.3.1", VERSION)
@@ -211,16 +213,16 @@ def source():
     if receipt.exists():
         info = read_json(receipt)
         require(isinstance(info, dict) and info.get("product") == "GameProducerWorkbench"
-                and info.get("schema") == 1 and info.get("version") == VERSION
-                and isinstance(info.get("files"), dict), f"工作台安装记录或版本不符，请先核验 {VERSION}")
+                and info.get("schema") == 1 and info.get("version") == RELEASE_VERSION
+                and isinstance(info.get("files"), dict), f"工作台安装记录或版本不符，请先核验 {RELEASE_VERSION}")
         require(info["files"].get("App/Production/Art/EnableArt.py") == digest(Path(__file__).read_bytes()),
                 "升级工具与安装记录不符")
         for name, data in files.items():
             prefix = "App/Production/Desk/starter/" if name in TEMPLATE else "App/"
             require(info["files"].get(prefix + name) == digest(data), f"安装文件校验失败，{name}")
     else:
-        require((read(APP.parent, "VERSION") or b"").strip() == VERSION.encode(),
-                f"需要 {VERSION} 的完整安装或发行源码")
+        require((read(APP.parent, "VERSION") or b"").strip() == RELEASE_VERSION.encode(),
+                f"需要 {RELEASE_VERSION} 的完整安装或发行源码")
     return files
 
 

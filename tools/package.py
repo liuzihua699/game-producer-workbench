@@ -12,7 +12,16 @@ from pathlib import Path, PureWindowsPath
 
 
 ROOT = Path(__file__).absolute().parents[1]
+# Keep the installed executable path stable for upgrades and existing shortcuts.
 EXE = "GameProducerWorkbench.exe"
+HOST = "TeamProgress.exe"
+DESKTOP_FILES = (
+    "TeamProgress.dll", "TeamProgress.Core.dll", "TeamProgress.deps.json", "TeamProgress.runtimeconfig.json",
+    "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
+    "WebView2Loader.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Usage.md",
+    "licenses/fflate.txt", "licenses/lucide.txt", "licenses/meshoptimizer.txt",
+    "licenses/shadcn-admin.txt", "licenses/third-party.md", "licenses/webview2-notice.txt", "licenses/webview2.txt",
+)
 ARCHIVE = "GameProducerWorkbench-win-x64.zip"
 MANIFEST = "SHA256SUMS.txt"
 STARTER = "App/Production/Desk/starter"
@@ -29,7 +38,8 @@ SKILL_FILES = ("SKILL.md", "agents/openai.yaml")
 FILES = tuple(sorted((
     "VERSION", "install.py", "README.md", "docs/INSTALL.md",
     "docs/ART.md", "docs/ART-CLI.md", "docs/BLENDER.md", "docs/UPGRADE.md",
-    *(f"docs/images/{name}.png" for name in ("board", "flow", "memory", "art")),
+    *(f"docs/images/{name}.png" for name in ("board", "flow", "team", "tasks")),
+    *(f"App/{name}" for name in DESKTOP_FILES),
     f"App/{EXE}", "App/Production/Tools/board.py", "App/Production/Tools/UpdateSkills.py",
     "App/Production/Desk/server.py",
     "App/Production/Desk/studio.py", "App/Production/Desk/art.py",
@@ -87,10 +97,11 @@ def add(archive, name, data):
 
 
 def build(exe, output):
-    if exe.name != EXE:
-        raise ValueError(f"--exe 必须指向 {EXE}")
+    if exe.name != HOST:
+        raise ValueError(f"--exe 必须指向 {HOST}")
     inspect(output, output=True)
     sources = {name: exe if name == f"App/{EXE}" else ROOT / name for name in FILES}
+    sources.update({f"App/{name}": exe.parent / name for name in DESKTOP_FILES})
     stamps = {name: inspect(path) for name, path in sources.items()}
     archive = output / ARCHIVE
     checksum = output / (ARCHIVE + ".sha256")
@@ -109,8 +120,8 @@ def build(exe, output):
                     if (not os.path.samestat(old, info) or info.st_nlink != 1 or len(data) != old.st_size
                             or info.st_size != old.st_size or info.st_mtime_ns != old.st_mtime_ns):
                         raise ValueError(f"读取期间发行文件发生变化：{name}")
-                    if name == "VERSION" and data not in (b"1.4.0", b"1.4.0\n", b"1.4.0\r\n"):
-                        raise ValueError("VERSION 应为 1.4.0")
+                    if name == "VERSION" and data not in (b"2.0.0", b"2.0.0\n", b"2.0.0\r\n"):
+                        raise ValueError("VERSION 应为 2.0.0")
                     add(package, name, data)
                     lines.append(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
                 add(package, MANIFEST, "".join(lines).encode("utf-8"))
@@ -133,7 +144,7 @@ def build(exe, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--exe", type=Path, required=True, help=f"{EXE} 的本机绝对路径")
+    parser.add_argument("--exe", type=Path, required=True, help=f"{HOST} 的本机绝对路径，旁边须有完整发布依赖")
     parser.add_argument("--output", type=Path, required=True, help="尚不存在的本机输出目录绝对路径")
     args = parser.parse_args()
     try:

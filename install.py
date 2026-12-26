@@ -34,6 +34,14 @@ DOCTOR_SKILLS = (*LEGACY_SKILLS, "producer-doctor")
 SKILLS = tuple(sorted((*DOCTOR_SKILLS, "producer-ask")))
 ASK_VERSION = (1, 3, 0)
 DIRECTION_VERSION = (1, 4, 0)
+DESKTOP_VERSION = (2, 0, 0)
+DESKTOP_COMPONENTS = {"App/" + name for name in (
+    "TeamProgress.dll", "TeamProgress.Core.dll", "TeamProgress.deps.json", "TeamProgress.runtimeconfig.json",
+    "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll",
+    "WebView2Loader.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Usage.md",
+    "licenses/fflate.txt", "licenses/lucide.txt", "licenses/meshoptimizer.txt",
+    "licenses/shadcn-admin.txt", "licenses/third-party.md", "licenses/webview2-notice.txt", "licenses/webview2.txt",
+)}
 DIRECTION_COMPONENTS = {
     "App/Production/Art/EnableArt.py", "App/Production/Tools/UpdateSkills.py",
     "App/Production/Desk/art.py", "App/Production/Desk/service/artflow.py",
@@ -42,7 +50,8 @@ DIRECTION_COMPONENTS = {
     "App/Production/Desk/starter/.agents/skills/art-direction/agents/openai.yaml",
 }
 COMPONENTS = ("App", *("skills/" + name for name in SKILLS))
-SHORTCUT = "游戏制作人工作台.lnk"
+SHORTCUT = "团队进度.lnk"
+OLD_SHORTCUT = "游戏制作人工作台.lnk"
 RECEIPT = ".workbench-install.json"
 LOCK = ".workbench-installing"
 SANDBOX = ".workbench-sandbox"
@@ -175,6 +184,7 @@ def validate_files(files, code, help_text, *, version, skills=SKILLS):
         required.add("skills/producer-doctor/scripts/check.py")
     require(isinstance(files, dict) and "App/" + EXE in files
             and (version < DIRECTION_VERSION or DIRECTION_COMPONENTS <= files.keys())
+            and (version < DESKTOP_VERSION or DESKTOP_COMPONENTS <= files.keys())
             and {name for name in files if name.startswith("skills/")} == required
             and any(name.startswith("App/Production/Desk/") and name.endswith(".py") for name in files)
             and all(valid_relative(name) and managed(name) and isinstance(value, str)
@@ -204,7 +214,7 @@ def release(root):
                 4, "发行包含缺失、多余或遭修改的文件。", RELEASE_HELP)
         version = read_small(root / "VERSION", 4, "找不到发行版本。", RELEASE_HELP).decode("utf-8").strip()
         incoming = parse_version(version, 4, RELEASE_HELP)
-        require(incoming >= DIRECTION_VERSION,
+        require(incoming >= DESKTOP_VERSION,
                 4, "发行版本与安装器不匹配。", RELEASE_HELP)
         files = {name: value for name, value in expected.items() if name.startswith(("App/", "skills/"))}
         validate_files(files, 4, RELEASE_HELP, version=incoming)
@@ -231,12 +241,27 @@ def desktop_runtime():
                                if re.fullmatch(r"10\.0\.[0-9]+", item.name)
                                and all(inspect(item / name) for name in names)),
                               key=lambda item: int(item.split(".")[-1]))
-            found = versions(desktop, ["PresentationFramework.dll", "System.Windows.Forms.dll"])
+            found = versions(desktop, ["System.Windows.Forms.dll"])
             if found and versions(core, ["coreclr.dll"]):
                 return found[-1]
         except (OSError, TypeError, Problem):
             continue
     raise Problem(3, "未找到可用的 .NET 10 Desktop Runtime x64。", RUNTIME_HELP)
+
+
+def registered_webview():
+    """Read-only hint. A custom WebView2 distribution may not use EdgeUpdate."""
+    import winreg
+    key = r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive, key, 0, winreg.KEY_READ | winreg.KEY_WOW64_32KEY) as handle:
+                value, _ = winreg.QueryValueEx(handle, "pv")
+            if isinstance(value, str) and re.fullmatch(r"[1-9][0-9]{0,4}(?:\.[0-9]{1,8}){3}", value):
+                return value
+        except OSError:
+            continue
+    return None
 
 
 def check_python():
@@ -336,6 +361,10 @@ class Locations:
     @property
     def shortcut(self):
         return self.desktop / SHORTCUT if self.desktop else None
+
+    @property
+    def previous_shortcut(self):
+        return self.desktop / OLD_SHORTCUT if self.desktop else None
 
     def components(self):
         yield "App", self.home / "App"
@@ -454,11 +483,16 @@ def current(loc, verifying=False, *, locked=False):
     if loc.shortcut:
         info = inspect(loc.shortcut, code, tip)
         saved = data and data["shortcut"]
+        path = loc.shortcut
+        if saved and not verifying and not info:
+            # The 1.x receipt records the link digest, not its display name.
+            path = loc.previous_shortcut
+            info = inspect(path, code, tip)
         if info:
-            require(saved and stat.S_ISREG(info.st_mode) and saved == digest(loc.shortcut),
+            require(saved and stat.S_ISREG(info.st_mode) and saved == digest(path),
                     code, "桌面已有其他同名快捷方式或文件。", tip)
             try:
-                require(shortcut_valid(loc.shortcut, loc.exe), code, "快捷方式目标不匹配。", tip)
+                require(shortcut_valid(path, loc.exe), code, "快捷方式目标不匹配。", tip)
             except OSError as exc:
                 raise Problem(code, "无法读取快捷方式。", tip) from exc
         elif verifying:
@@ -619,6 +653,13 @@ def install(root, loc, version, files, old):
         for operation in staged:
             transaction.replace(*operation)
         shortcut = old and old["shortcut"]
+        if loc.shortcut and shortcut and not inspect(loc.shortcut) and inspect(loc.previous_shortcut):
+            # Same executable path. Rename only the verified managed link inside
+            # the transaction, so a failed post-install check restores its name.
+            legacy = loc.previous_shortcut
+            require(digest(legacy) == shortcut and shortcut_valid(legacy, loc.exe), 5,
+                    "原快捷方式在升级期间已变动。", CONFLICT_HELP)
+            transaction.replace(legacy, loc.shortcut, None)
         if loc.shortcut and not inspect(loc.shortcut):
             path = temporary(loc.desktop, ".lnk")
             require(not inspect(path), 5, "临时快捷方式被占用。", CONFLICT_HELP)
@@ -656,7 +697,7 @@ def run(root, args):
     runtime = desktop_runtime()
     loc = locations(args.sandbox_root, args.no_shortcut)
     # 包括测试沙盒在内，解压后的发行目录都应保持原样。
-    targets = [loc.home, *(path for _, path in loc.components()), loc.shortcut, loc.sandbox]
+    targets = [loc.home, *(path for _, path in loc.components()), loc.shortcut, loc.previous_shortcut, loc.sandbox]
     for target in filter(None, targets):
         require(not target.is_relative_to(root) and not root.is_relative_to(target),
                 5, "发行包与安装目录重叠。", "请将发行包解压到安装目录以外的独立目录。")
@@ -667,7 +708,7 @@ def run(root, args):
 def perform(root, args, runtime, version, files, loc):
     action = args.action
     result = dict(ok=True, code=0, action=action, version=version, files=len(files),
-                  runtime=runtime, sandbox=bool(loc.sandbox), shortcut=bool(loc.shortcut))
+                  runtime=runtime, webview2=registered_webview(), sandbox=bool(loc.sandbox), shortcut=bool(loc.shortcut))
     if action == "verify":
         validate_installed(loc, version, files)
         return result | dict(state="verified", message="受管文件和所选快捷方式核验通过。", next="")
@@ -701,7 +742,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def parse_args(argv):
-    parser = Parser(prog="install.py", allow_abbrev=False, description="游戏制作人工作台本地安装器")
+    parser = Parser(prog="install.py", allow_abbrev=False, description="团队进度本地安装器")
     group = parser.add_mutually_exclusive_group(required=True)
     for action, description in (("check", "只读预检"), ("install", "安装或核对当前版本"),
                                 ("verify", "只读安装自检"), ("upgrade", "升级到更高版本")):
