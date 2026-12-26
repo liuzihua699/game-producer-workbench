@@ -16,7 +16,8 @@ public record StageChange(string Id, string Title, string Action, string Role, l
 public record Submission(int Files, long At);
 public record TaskLink(string From, string To, string Kind);
 public record ProjectNote(string Id, string Kind, string Title, string State, string Text, string Iteration,
-    bool Archived, long At, string[] Tasks, string[] Links);
+    bool Archived, long At, string[] Tasks, string[] Links,
+    string Area, string Source, string Body, string Reason, string Before, string After);
 public sealed class Stage(string id, string title, string role)
 {
     public string Id { get; } = id;

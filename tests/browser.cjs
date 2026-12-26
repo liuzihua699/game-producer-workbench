@@ -144,6 +144,8 @@ async function run(browser) {
   }
   if (process.argv.includes('--status'))
     await require('./browser-status.cjs')({ page, packet, nav, button, tab, snap, size })
+  if (process.argv.includes('--updates'))
+    await require('./browser-updates.cjs')({ page, packet, nav, button, tab, sheet, close, snap, size })
   if (process.argv.includes('--check'))
     await check({ page, packet, nav, button, tab, sheet, open, close, snap, size, desk })
   assert.deepEqual(failures, [])

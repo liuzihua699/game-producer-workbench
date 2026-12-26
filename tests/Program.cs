@@ -147,6 +147,7 @@ using (var graph = new Sample())
             ["DEC-1"] = new object[] {
                 new { kind = "decision", title = "旧内容", tasks = new[] { "TEST-005" } },
                 new { kind = "decision", title = "采用", outcome = "采用 B", body = "候选 A、B", iteration = "IT-1", createdAt = Sample.Start,
+                    area = "角色美术", source = "重做服饰", reason = "旧版不适合", before = "旧装", after = "新装",
                     links = new[] { "DIS-1", "DEC-1", "DIS-2", "UNKNOWN" }, tasks = new[] { "TEST-001", "TEST-099", "TEST-001", "TEST-404" } }
             },
             ["DIS-1"] = new[] { new { kind = "discussion", title = "方案", body = "B", tasks = new[] { "TEST-002" } } },
@@ -163,6 +164,9 @@ using (var graph = new Sample())
     var note = snap.Notes.Single(n => n.Id == "DEC-1");
     Test(note.Tasks.SequenceEqual(["TEST-001"]) && note.Links.SequenceEqual(["DIS-1"]) && note.Text == "采用 B" && note.At > 0,
         "decision retains final wording, task links, timestamp and valid related record");
+    Test(note.Body == "候选 A、B" && note.Area == "角色美术" && note.Source == "重做服饰"
+        && note.Reason == "旧版不适合" && note.Before == "旧装" && note.After == "新装",
+        "team updates keep the original question and context when a conclusion exists");
     Test(snap.Iterations.Single().Tasks.SequenceEqual(["TEST-001"]), "version scoped by a non-maintenance decision");
 }
 using (var mediaFixture = new Sample())

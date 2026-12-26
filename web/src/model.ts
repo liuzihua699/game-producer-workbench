@@ -62,6 +62,12 @@ export type ProjectNote = {
   title: string
   state: string
   text: string
+  area?: string
+  source?: string
+  body?: string
+  reason?: string
+  before?: string
+  after?: string
   iteration: string
   archived: boolean
   at: number
@@ -118,6 +124,7 @@ export type Filter = State | 'all' | 'attention' | 'steps' | 'stuck' | 'valid'
 export type Page = 'home' | 'tasks' | 'team' | 'activity' | 'graph'
 export type Route = {
   page: Page
+  update?: string
   filter?: Filter
   member?: string
   byRole?: boolean

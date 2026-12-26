@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, Fragment } from 'react'
 import { ArrowLeft, ChevronRight, Search as SearchIcon } from 'lucide-react'
 import { Roster } from './roster'
+import { TeamUpdates } from './updates'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -80,15 +81,17 @@ function Job({ row, show, byRole }: { row: Row; show: Show; byRole: boolean }) {
 export function Team({ model, route, show }: Props) {
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState(
-    route.byRole === false ||
-      route.member?.startsWith('a:') ||
-      (!model.roles.length && model.members.length)
-      ? 'agents'
-      : 'roles'
+    route.update
+      ? 'updates'
+      : route.byRole === false ||
+          route.member?.startsWith('a:') ||
+          (!model.roles.length && model.members.length)
+        ? 'agents'
+        : 'roles'
   )
   const [overview, setOverview] = useState(!route.member)
   const byRole = group === 'roles'
-  const users = byRole ? model.roles : model.members
+  const users = group === 'updates' ? [] : byRole ? model.roles : model.members
   const [key, setKey] = useState(route.member ?? users[0]?.key)
   const [mobileSelected, setMobileSelected] = useState(!!route.member)
   const list = useRef<HTMLDivElement>(null)
@@ -148,10 +151,15 @@ export function Team({ model, route, show }: Props) {
             <TabsTrigger className='px-4' value='agents'>
               按成员
             </TabsTrigger>
+            <TabsTrigger className='px-4' value='updates' data-team-updates>
+              团队动态
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </PageTitle>
-      {byRole && overview ? (
+      {group === 'updates' ? (
+        <TeamUpdates model={model} initial={route.update} show={show} />
+      ) : byRole && overview ? (
         <Roster
           roles={filtered}
           total={users.length}

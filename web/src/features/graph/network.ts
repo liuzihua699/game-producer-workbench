@@ -1,5 +1,7 @@
 import type { Member, Model, Stage, State, Task } from '@/model'
 import type { Asset, Index } from '../library/data'
+import { mentions } from '../../records.ts'
+export { mentions, noteKinds } from '../../records.ts'
 
 export type Mode = 'roles' | 'tasks'
 export type Picked =
@@ -16,13 +18,6 @@ export type Area =
   | { type: 'tree' }
   | { type: 'map'; weak: boolean }
   | { type: 'task' | 'flow' | 'note'; id: string }
-export const noteKinds: Record<string, string> = {
-  decision: '决定',
-  discussion: '讨论',
-  proposal: '提案',
-  memory: '项目记忆',
-  change: '变更',
-}
 export const statusOrder: State[] = [
   'active',
   'review',
@@ -46,21 +41,6 @@ function scopeRole(r: Member, ids: Set<string>): Member {
   const rows = r.rows.filter((row) => ids.has(row.task.id))
   const open = r.open.filter((row) => ids.has(row.task.id))
   return { ...r, rows, open, latest: (open[0] ?? rows[0])?.at ?? 0 }
-}
-
-// Match complete identifiers mentioned in the task brief, including compact lists
-// such as ABC-013、014. A mention alone never means that one blocks the other.
-export function mentions(text: string, known: Set<string>) {
-  const found = new Set<string>()
-  for (const hit of text.matchAll(
-    /(?<![A-Za-z0-9_-])([A-Za-z0-9_-]+-)(\d+)((?:[、，,]\s*\d+)*)(?![A-Za-z0-9_-])/g
-  )) {
-    for (const n of (hit[2] + hit[3]).split(/[、，,]\s*/)) {
-      const id = hit[1] + n
-      if (known.has(id)) found.add(id)
-    }
-  }
-  return found
 }
 
 export function network(model: Model, round: string, index?: Index) {

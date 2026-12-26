@@ -156,7 +156,8 @@ internal sealed class Sample : IDisposable
             {
                 ["IT-01"] = new[] { new { kind = "iteration", state = "完成", title = "旧版", version = "0.1", createdAt = Start, tasks = new[] { "TEST-002" }, archived = true } },
                 ["IT-02"] = new[] { new { kind = "iteration", state = "进行中", title = "本轮", version = "0.2", createdAt = Start } },
-                ["CH-01"] = new[] { new { kind = "change", iteration = "IT-02", tasks = new[] { "TEST-003" } } }
+                ["CH-01"] = new[] { new { kind = "change", iteration = "IT-02", title = "更新码头标志", reason = "夜间不易看清",
+                    body = "标志返工", outcome = "换用高对比配色", tasks = new[] { "TEST-003" }, createdAt = Start } }
             }
         });
     }

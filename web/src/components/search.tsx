@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { CircleUserRound, ListTodo } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { CircleUserRound, ListTodo, MessagesSquare } from 'lucide-react'
+import { buildFeed, matchesUpdate } from '@/features/team/feed'
+import { noteKinds } from '@/records'
 import {
   CommandDialog,
   CommandEmpty,
@@ -22,6 +24,8 @@ export function Search({
   close: () => void
 }) {
   const [q, setQ] = useState('')
+  const feed = useMemo(() => buildFeed(model), [model])
+  const updates = q.trim() ? feed.filter((item) => matchesUpdate(item, q)).slice(0, 6) : []
   const people = [...model.members, ...model.roles]
     .filter((m) => searchMatch(q, [m.name, ...(m.profile?.aliases ?? [])].join(' ')))
     .slice(0, q ? 10 : 3)
@@ -36,7 +40,7 @@ export function Search({
       title='搜索项目'
       className='sm:max-w-[600px]'
     >
-      <CommandInput placeholder='搜索任务、成员或岗位' value={q} onValueChange={setQ} />
+      <CommandInput placeholder='搜索任务、成员、岗位或动态' value={q} onValueChange={setQ} />
       <CommandList className='max-h-[min(65vh,480px)]'>
         <CommandEmpty>没有找到相关内容</CommandEmpty>
         {!!people.length && (
@@ -54,6 +58,23 @@ export function Search({
                 <span className='truncate'>{m.name}</span>
                 <span className='ms-auto shrink-0 text-muted-foreground'>
                   {m.agent ? '成员' : '岗位'} · {m.rows.length} 项
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {!!updates.length && (
+          <CommandGroup heading='团队动态'>
+            {updates.map(({ note }) => (
+              <CommandItem
+                key={note.id}
+                value={'update:' + note.id}
+                onSelect={() => go({ page: 'team', update: note.id })}
+              >
+                <MessagesSquare />
+                <span className='truncate'>{note.title}</span>
+                <span className='ms-auto shrink-0 text-muted-foreground'>
+                  {noteKinds[note.kind]}
                 </span>
               </CommandItem>
             ))}

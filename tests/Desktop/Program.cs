@@ -83,6 +83,12 @@ internal static class Program
             }
         }
         async Task Click(string selector) => await Js("document.querySelector(" + JsonSerializer.Serialize(selector) + ").click()");
+        async Task TeamUpdates()
+        {
+            await Until("document.querySelector('[data-team-updates]')");
+            await Js("document.querySelector('[data-team-updates]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}))");
+            await Until("document.querySelector('[data-team-updates]')?.getAttribute('aria-selected')==='true'");
+        }
         async Task Shot(string name)
         {
             await Task.Delay(240);
@@ -110,6 +116,14 @@ internal static class Program
             await Until("document.querySelector('[data-jobs]')?.innerText.includes('未分配工作')");
             await Click("[aria-label=团队角色]");
             await Until("document.querySelectorAll('[data-role]').length===2");
+            await TeamUpdates();
+            await Until("document.querySelector('[data-update-detail]')?.textContent.includes('标志返工')");
+            await Until("document.querySelectorAll('[data-update-task]').length===2");
+            await Click("[data-update-task='TEST-003']");
+            await Until("document.querySelector('[data-slot=sheet-content]')");
+            await Click("[data-slot=sheet-content] > button");
+            await Until("!document.querySelector('[data-slot=sheet-content]')");
+            Console.WriteLine("PASS team updates with original request, linked task and same-version work");
             await Page("任务列表", "tasks");
             await Until("document.querySelector('[data-open-results=TEST-001] img')?.naturalWidth");
             await Click("[data-open-results=TEST-001]");
@@ -338,6 +352,9 @@ internal static class Program
         if (gallery) await Until("document.querySelector('[data-open-results]')");
         await Task.Delay(620);
         await Shot("desktop-tasks");
+        await Page("团队角色", "team");
+        await TeamUpdates();
+        await Shot("desktop-updates");
         await Page("进度记录", "activity");
         await Shot("desktop-activity");
 

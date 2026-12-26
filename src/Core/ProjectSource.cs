@@ -245,7 +245,9 @@ public sealed class ProjectSource(string registry)
             .Select(p => new ProjectNote(p.Id, p.Row.Text("kind"), p.Row.Text("title"), p.Row.Text("state"), p.Row.First("outcome", "body", "after", "reason"),
                 p.Row.Text("iteration"), p.Row.Flag("archived"), Math.Max(p.Row.When("updatedAt"), p.Row.When("createdAt")),
                 Ids(p.Row, "tasks").Where(known.Contains).Distinct().ToArray(),
-                Ids(p.Row, "links").Where(id => id != p.Id && noteIds.Contains(id)).Distinct().ToArray())).ToArray();
+                Ids(p.Row, "links").Where(id => id != p.Id && noteIds.Contains(id)).Distinct().ToArray(),
+                p.Row.Text("area"), p.Row.Text("source"), p.Row.Text("body"), p.Row.Text("reason"),
+                p.Row.Text("before"), p.Row.Text("after"))).ToArray();
         var result = new List<Iteration>();
         foreach (var (key, row) in records.Where(p => p.Row.Text("kind") == "iteration"))
         {

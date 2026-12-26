@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRight, ChevronRight, Files, GitBranch, PanelRightClose } from 'lucide-react'
 import { Age, StepMeter, TaskStatus } from '@/components/progress'
+import { recordState } from '@/records'
 import {
   eventLabels,
   historyLabels,
@@ -164,27 +165,6 @@ function RoleTask({
       {full && agents.length > 0 && <span className='graph-agent'>{agents.join('、')}</span>}
     </Link>
   )
-}
-function recordState(n: ProjectNote) {
-  const known: Record<string, string> = {
-    approved: '已批准',
-    accepted: '已采纳',
-    active: '生效中',
-    open: '进行中',
-    closed: '已关闭',
-    decided: '已决定',
-    rejected: '已驳回',
-    resolved: '已解决',
-    recorded: '已记录',
-    done: '已完成',
-    proposed: '待决定',
-    draft: '草稿',
-    superseded: '已替换',
-    implemented: '已执行',
-    pending: '待处理',
-    archived: '已归档',
-  }
-  return n.archived ? '已归档' : known[n.state] || n.state
 }
 function Content({ pick, net, project, catalog, go, show, otherOpen }: Props) {
   const task = (t: Task, meta?: string, key = t.id) => (
