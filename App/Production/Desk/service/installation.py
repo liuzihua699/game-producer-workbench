@@ -13,7 +13,7 @@ from .state import Desk
 
 SKILLS = ("producer-develop", "producer-discuss", "producer-handoff",
           "producer-proposal", "producer-prototype", "producer-workbench",
-          "art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
+          "art-pipeline", "art-direction", "art-concept", "art-tripo", "art-blender", "art-review")
 ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipeline", "qa", "release",
          "model", "techart")
 MODULES = ("__init__", "artflow", "common", "evidence", "installation", "portfolio", "projects",

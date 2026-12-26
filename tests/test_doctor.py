@@ -169,6 +169,11 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(set(doctor.GLOBAL_SKILLS),
                          {"game-producer", "producer-projects", "producer-doctor", "producer-ask"})
         self.assertEqual(len(doctor.CORE_SKILLS), 6)
+        self.assertEqual(len(doctor.ART_SKILLS), 6)
+        self.assertIn("art-direction", doctor.ART_SKILLS)
+        self.assertEqual(self.diagnose("art")["art_skills"], "ready")
+        (self.root / ".agents/skills/art-direction/SKILL.md").unlink()
+        self.assertEqual(self.diagnose("art")["art_skills"], "missing")
         self.assertNotIn("producer-help", doctor.CORE_SKILLS)
         self.assertNotIn("producer-ask", doctor.CORE_SKILLS)
         self.assertEqual(self.diagnose("workbench")["project_skills"], "ready")

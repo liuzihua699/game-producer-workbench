@@ -89,7 +89,7 @@ internal static class Program
                     continue;
                 }
                 if (args[i] == "--view" && route == "" && Regex.IsMatch(value,
-                    @"\A(?:home|tasks(?:/[a-z]+)?|activity|results|task/[A-Z][A-Z0-9_]*-[0-9]+|team|role/[a-z_0-9]+|memory(?:/[a-z_0-9]+)?|iterations|discussions(?:/discussion|/decision)?|changes|record/[A-Z]+-[0-9]+|archive|maintenance-tasks|maintenance-activity|guide)\z"))
+                    @"\A(?:home|map|tasks(?:/[a-z]+)?|activity|results|task/[A-Z][A-Z0-9_]*-[0-9]+|team|role/[a-z_0-9]+|memory(?:/[a-z_0-9]+)?|iterations|discussions(?:/discussion|/decision)?|changes|record/[A-Z]+-[0-9]+|archive|maintenance-tasks|maintenance-activity|guide)\z"))
                 {
                     route = value;
                     continue;

@@ -27,14 +27,14 @@ public sealed partial class DeskShell
         double offset = _projectScroll?.VerticalOffset ?? 0;
         var rail = RowsOf(0, 0, -1, 0);
         var heading = Columns(-1, 0);
-        _projectCount = Put(heading, Label("游戏项目", 14, Ink, true));
+        _projectCount = Put(heading, Label("游戏项目", 13, Ink, true));
         var readOnly = LineOf(Ui.Icon("lock", 13, Muted), Spaced(Label("只读", 12, Muted), 5));
         readOnly.ToolTip = "任务、讨论和项目接入都在与制作人的对话中办理。";
         Put(heading, readOnly, 1);
         Put(rail, Spaced(heading, 18, 16, 17, 14));
         _projectRows = new StackPanel { Margin = new Thickness(11, 1, 11, 8) };
         _projectScroll = Put(rail, Scroll(_projectRows, "studio.projects"), row: 2);
-        var search = Input("查找项目", "查找项目名称或代号", query, out _projectSearch);
+        var search = Input("查找项目", "项目名或代号", query, out _projectSearch);
         AutomationProperties.SetAutomationId(_projectSearch, "studio.find");
         _projectSearch.TextChanged += (_, _) =>
         {
@@ -68,8 +68,8 @@ public sealed partial class DeskShell
         var selected = _catalog.Projects.FirstOrDefault(p => p.Id == _session.Target);
         string title = selected?.Name ?? (_session.Target == "" ? "游戏项目" : "指定项目");
         bool expanded = _sidebar.Visibility == Visibility.Visible;
-        bool onBoard = PageName == "home" && _readerRoute == null && selected?.CanRead == true;
-        _currentName.Text = onBoard && expanded ? "项目栏" : onBoard && _compact ? selected!.Key : title;
+        bool onBoard = PageName is "home" or "map" && _readerRoute == null && selected?.CanRead == true;
+        _currentName.Text = onBoard && expanded ? "项目栏" : title;
         AutomationProperties.SetName(_currentName, title);
         _projectCue.Visibility = expanded || selected == null ? Visibility.Collapsed : Visibility.Visible;
         string action = expanded ? "收起项目栏" : "展开项目栏，切换游戏";
@@ -140,8 +140,10 @@ public sealed partial class DeskShell
     private Button ProjectCard(StudioProject project, bool selected)
     {
         var card = new StackPanel();
-        var title = Prose(project.Name, 13, selected ? Emerald : Ink, 2);
-        title.FontWeight = FontWeights.Bold;
+        var title = Prose(project.Name, 12.5, selected ? Emerald : Ink, 2);
+        title.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+        title.LineHeight = Math.Ceiling(title.FontSize * 1.35);
+        title.MaxHeight = title.LineHeight * 2;
         card.Children.Add(title);
 
         string caption = string.IsNullOrWhiteSpace(project.Version) ? "版本未标注" : project.Version;
@@ -156,10 +158,7 @@ public sealed partial class DeskShell
         }
         else
         {
-            var version = Columns(-1, 0);
-            Put(version, Label(caption, 12, Secondary));
-            if (selected) Put(version, Spaced(Ui.Icon("check", 15, Emerald), 4), 1);
-            card.Children.Add(Spaced(version, 0, 2));
+            card.Children.Add(Spaced(Label(caption, 12, Muted), 0, 5));
             long total = project.Total;
             string progress = total == 0 ? "暂无任务" : $"共 {total} 项任务";
             help += "\n" + caption + "\n" + progress + "（含已取消，不含工作台维护）";
@@ -167,39 +166,31 @@ public sealed partial class DeskShell
                 card.Children.Add(Spaced(Label(progress, 12, Muted), 0, 8));
             else
             {
-                var track = new Grid { Height = 5 };
-                card.Children.Add(Spaced(track, 0, 10));
-                (string Label, int Count, string Color)[] values =
+                // 切换项目时优先辨认名称与版本，完整状态分布留在悬停提示和无障碍说明中。
+                (string Label, int Count)[] values =
                 [
-                    ("已完成", project.Done, "Primary"), ("进行中", project.Active, "#335FCE"),
-                    ("待复核", project.Review, "#6C4DBB"), ("已暂停", project.Blocked, "#A9580C"),
-                    ("待安排", project.Queued, "#A54538"), ("已取消", project.Cancelled, "CancelledTask")
+                    ("已完成", project.Done), ("进行中", project.Active), ("待复核", project.Review),
+                    ("已暂停", project.Blocked), ("待安排", project.Queued), ("已取消", project.Cancelled)
                 ];
-                foreach (var (label, n, color) in values.Where(s => s.Count > 0))
-                {
-                    int i = track.ColumnDefinitions.Count;
-                    // 即使数百项已结束的任务中只有一项暂停，也要能看见暂停状态的色条。
-                    track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(n, GridUnitType.Star), MinWidth = 5 });
-                    Put(track, Spaced(new Border { Background = Brush(color), CornerRadius = new CornerRadius(2) },
-                        i == 0 ? 0 : 2), i);
+                foreach (var (label, n) in values.Where(s => s.Count > 0))
                     help += $"\n{label} {n}";
-                }
                 var status = new WrapPanel();
                 long live = (long)project.Active + project.Review;
                 string primary = live > 0 ? $"在办 {live}" : $"完成 {project.Done}/{total}";
-                status.Children.Add(Spaced(Label(primary, 12, live > 0 ? "#335FCE" : Muted, live > 0), 0, 7, 14));
-                status.Children.Add(Spaced(Label($"暂停 {project.Blocked}", 12,
-                    project.Blocked > 0 ? "#A9580C" : Muted, project.Blocked > 0), 0, 7));
-                if (project.Queued > 0) status.Children.Add(Spaced(Label($"待排 {project.Queued}", 12, Secondary), 14, 7));
+                status.Children.Add(Spaced(Label(primary, 12, Muted), 0, 7, 14));
+                if (project.Blocked > 0) status.Children.Add(Spaced(Label($"暂停 {project.Blocked}", 12, Muted), 0, 7, 14));
+                if (project.Queued > 0) status.Children.Add(Spaced(Label($"待排 {project.Queued}", 12, Muted), 0, 7));
                 card.Children.Add(status);
             }
         }
-        var item = Click(card, (selected ? "当前项目 " : "") + project.Name + " " + project.Key,
+        var face = Columns(3, -1);
+        if (selected) Put(face, new Border { Background = Brush("Primary"), CornerRadius = new CornerRadius(2) });
+        Put(face, Spaced(card, 11, 1, 10, 1), 1);
+        var item = Click(face, (selected ? "当前项目 " : "") + project.Name + " " + project.Key,
             () => SelectProject(project.Id), help);
-        item.Padding = new Thickness(11, 10, 11, 10);
-        item.BorderThickness = new Thickness(1);
-        item.Background = Brush(selected ? Selected : "#FFFFFF");
-        item.BorderBrush = Brush(selected ? Emerald : Line);
+        item.Padding = new Thickness(0, Ui.Space(10, 18), 0, Ui.Space(10, 18));
+        item.Background = selected ? Brush(Selected) : Brushes.Transparent;
+        AutomationProperties.SetItemStatus(item, selected ? "已选中" : "");
         item.IsEnabled = !project.Archived;
         ToolTipService.SetShowOnDisabled(item, true);
         AutomationProperties.SetHelpText(item, help);

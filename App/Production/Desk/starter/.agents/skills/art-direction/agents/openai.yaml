@@ -1,0 +1,4 @@
+interface:
+  display_name: "Art Direction"
+  short_description: "从本作的审美偏好出发，对比同题试稿，独立评图后请用户选定方向。"
+  default_prompt: "$art-direction"

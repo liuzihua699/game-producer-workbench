@@ -18,7 +18,8 @@ public static class FlowPage
     internal static void ClearPreview(Dictionary<string, string> memory, string id)
     {
         string prefix = $"flow.{id}.";
-        foreach (var key in new[] { "proofDirect", "proofIndex", "proofFile", "proofDigest", "proofOrigin" })
+        foreach (var key in new[] { "proofDirect", "proofIndex", "proofFile", "proofDigest", "proofOrigin",
+            "comparePath", "compareDigest", "compareZoom" })
             memory.Remove(prefix + key);
     }
 
@@ -158,7 +159,8 @@ internal sealed partial class FlowView
         currentBatch = Array.FindLastIndex(steps, item => S(item, "action") == "review" &&
             Values(item, "evidence").SequenceEqual(Values(task, "evidence")) &&
             Values(item, "sha256").SequenceEqual(Values(task, "sha256")));
-        if (!directPreview && section == Section.Proofs && Get("proofIndex") != "" && Get("proofOrigin") != PreviewKey)
+        if (!directPreview && section == Section.Proofs && Get("proofIndex") != "" &&
+            Get("proofOrigin") != "gallery" && Get("proofOrigin") != PreviewKey)
             Set("batch", currentBatch.ToString(CultureInfo.InvariantCulture));
         batch = int.TryParse(Get("batch"), out int saved) && saved >= 0 && saved < steps.Length &&
             S(steps[saved], "action") == "review" ? saved : currentBatch;

@@ -81,7 +81,7 @@ public sealed partial class DeskShell : Window
         _expiry.Tick += (_, _) =>
         {
             _expiry.Stop();
-            if (_labelDate != DateTime.Today || PageName is "home" or "tasks" or "team" or "maintenance-tasks"
+            if (_labelDate != DateTime.Today || PageName is "home" or "map" or "tasks" or "team" or "maintenance-tasks"
                 || _readerRoute != null) RefreshContent();
             ScheduleExpiry();
         };
@@ -215,7 +215,6 @@ public sealed partial class DeskShell : Window
                 }
                 else
                 {
-                    RefreshMemoryCount();
                     RefreshContent();
                 }
                 ScheduleExpiry();
@@ -330,7 +329,10 @@ public sealed partial class DeskShell : Window
             if (!Current()) return;
             // 总览中的链接自带筛选范围。目标列表从首个匹配项开始显示，
             // 保留原来的总览图和浏览位置。
-            if (route == "home" && target is "tasks" or "discussions" or "results")
+            if (target == "tasks/waiting" || (route is "home" or "map" &&
+                target is "tasks" or "discussions" or "results" or "activity" or "iterations" or "team"))
+                _positions.Remove(target);
+            if (route is "home" or "tasks/waiting" && DeskRoutes.InReader(target))
                 _positions.Remove(target);
             Navigate(target);
         }
@@ -347,7 +349,8 @@ public sealed partial class DeskShell : Window
         var context = Context(_route, scope);
         _page.Child = PageName switch
         {
-            "home" => new ShellOverview(scope, context, _views.Maintenance.Jobs.Where(j => j.IsLive).ToArray()),
+            "home" => new ProjectHome(scope, context),
+            "map" => new ShellOverview(scope, context, _views.Maintenance.Jobs.Where(j => j.IsLive).ToArray()),
             "results" => new StudioResults(scope, context),
             "tasks" or "activity" or "maintenance-tasks" or "maintenance-activity" =>
                 new ShellList(scope, context, _page.ActualWidth),
@@ -434,6 +437,19 @@ public sealed partial class DeskShell : Window
             e.Handled = true;
         }
         else if (key == Key.F5) { _session.Refresh(); e.Handled = true; }
+        else if (_readerRoute == null && _finder == null && Keyboard.Modifiers == ModifierKeys.Control &&
+            key is Key.Add or Key.OemPlus or Key.Subtract or Key.OemMinus or Key.D0 or Key.NumPad0)
+        {
+            var delta = key switch { Key.Add or Key.OemPlus => 1, Key.Subtract or Key.OemMinus => -1, _ => 0 };
+            Notify(Ui.AdjustText(this, delta, RefreshAppearance));
+            e.Handled = true;
+        }
+        else if (_finder == null && _views != null && Keyboard.Modifiers == ModifierKeys.Control
+            && key >= Key.D1 && key - Key.D1 < DeskRoutes.Primary.Length)
+        {
+            Navigate(DeskRoutes.Primary[key - Key.D1].Route);
+            e.Handled = true;
+        }
         else if (_finder != null && key == Key.Escape) { CloseSearch(); e.Handled = true; }
         else if (key == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt || key == Key.BrowserBack)
         {

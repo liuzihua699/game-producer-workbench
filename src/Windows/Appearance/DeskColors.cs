@@ -15,6 +15,14 @@ internal sealed class DeskColors(string theme)
         // “经典浅绿”沿用原有颜色，只需为新增的颜色名称指定色值。
         string color = theme == "classic" ? key switch
         {
+            Ui.Ground => "#F6F8FA",
+            Ui.Sidebar => "#F2F5F7",
+            Ui.Line or "#DFE7E8" => "#E2E8EC",
+            Ui.Ink or "#202831" => "#1B2937",
+            Ui.Muted => "#627281",
+            Ui.Selected => "#E4F3EF",
+            "#335FCE" => "#325C9C",
+            "#BE4037" => "#AA4838",
             Ui.TitleBar or "Field" or "OnPrimary" => "#FFFFFF",
             "Primary" => Ui.Emerald,
             "FieldBorder" => "#D6E2DE",

@@ -62,7 +62,7 @@ internal static class ShellView
     {
         var text = Label(value, size, color);
         text.TextWrapping = TextWrapping.Wrap;
-        text.LineHeight = Math.Ceiling(text.FontSize * 1.62);
+        text.LineHeight = Math.Ceiling(text.FontSize * Ui.Space(147, 174) / 100);
         text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
         if (lines > 0) text.MaxHeight = text.LineHeight * lines;
         return text;

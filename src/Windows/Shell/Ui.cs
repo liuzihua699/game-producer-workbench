@@ -34,8 +34,8 @@ public static class Ui
         return brush;
     }
 
-    // 原布局的正文字号为 13 DIP。放大字号时保持各级文字的大小差异。
-    public static double Size(double baseline) => baseline + appearance.Size - 13;
+    public static double Size(double baseline) => appearance.Scale(baseline);
+    internal static double Space(double compact, double relaxed) => appearance.Space(compact, relaxed);
 
     private sealed class FontStep : DependencyObject
     {
@@ -63,7 +63,7 @@ public static class Ui
         var label = new TextBlock
         {
             Text = text, Foreground = Brush(color),
-            FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
         BindSize(label, size);
@@ -94,6 +94,7 @@ public static class Ui
         "grid" => "M3 3H11V13H3Z M15 3H21V9H15Z M3 17H11V21H3Z M15 13H21V21H15Z",
         "filter" => "M2 5H22 M5 12H19 M9 19H15",
         "file" => "M6 2.5H14L20 8.5V19.5Q20 21.5 18 21.5H6Q4 21.5 4 19.5V4.5Q4 2.5 6 2.5Z M14 3V8.5H19 M8 13H16 M8 17H13",
+        "cube" => "M12 2L21 7V17L12 22L3 17V7Z M3 7L12 12L21 7 M12 12V22",
         "image" => "M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3Z M3 17L9 11 14 16 17 13 21 17 M17 8A1.6 1.6 0 1 1 13.8 8A1.6 1.6 0 1 1 17 8",
         "pin" => "M8 3H16 M9 3V10L5 14V16H19V14L15 10V3 M12 16V22",
         "discussion" => "M4 3H20Q22 3 22 5V16Q22 18 20 18H8L3 22V5Q3 3 4 3Z M7.5 8.5H17 M7.5 12.5H14",
@@ -163,7 +164,7 @@ public static class Ui
         if (icon.Length > 0) body.Children.Add(Icon(icon, 16, color));
         if (label.Length > 0)
         {
-            var text = Text(label, 13, color, primary);
+            var text = Text(label, 12.5, color, primary);
             if (icon.Length > 0) text.Margin = new Thickness(7, 0, 0, 0);
             body.Children.Add(text);
         }
@@ -188,8 +189,8 @@ public static class Ui
     public static Border Badge(string label, string tone = "gray")
     {
         var colors = Tone(tone);
-        return new Border { Child = Text(label, 12, colors.Fore, true), Background = Brush(colors.Back),
-            CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 4, 8, 4),
+        return new Border { Child = Text(label, 12, colors.Fore), Background = Brush(colors.Back),
+            CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     }
 
@@ -221,7 +222,23 @@ public static class Ui
     {
         var dialog = new AppearanceWindow(owner, appearance);
         if (dialog.ShowDialog() != true) return;
-        appearance = dialog.Choice;
+        ApplyAppearance(owner, dialog.Choice, refresh);
+    }
+
+    internal static string AdjustText(Window owner, int delta, Action refresh)
+    {
+        int size = delta == 0 ? DeskAppearance.Default.Size : Math.Clamp(appearance.Size + delta,
+            DeskAppearance.Sizes[0].Size, DeskAppearance.Sizes[^1].Size);
+        if (size == appearance.Size) return $"当前正文字号 {size}";
+        var choice = appearance with { Size = size };
+        bool saved = choice.Save();
+        ApplyAppearance(owner, choice, refresh);
+        return $"正文字号 {size}   ·   " + (saved ? "Ctrl + 0 恢复标准" : "未能保存，仅本次有效");
+    }
+
+    private static void ApplyAppearance(Window owner, DeskAppearance choice, Action refresh)
+    {
+        appearance = choice;
         palette = new DeskColors(appearance.Theme);
         foreach (var (key, brush) in Colors) brush.Color = palette.Resolve(key);
         foreach (var (baseline, step) in Steps) step.SetValue(FontStep.Value, Size(baseline));

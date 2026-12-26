@@ -29,7 +29,7 @@ CORE_ROLES = ("art", "visual", "design", "story", "audio", "fx", "engine", "pipe
 ART_ROLES = ("model", "techart")
 CORE_SKILLS = ("producer-develop", "producer-discuss", "producer-handoff",
                "producer-proposal", "producer-prototype", "producer-workbench")
-ART_SKILLS = ("art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
+ART_SKILLS = ("art-pipeline", "art-direction", "art-concept", "art-tripo", "art-blender", "art-review")
 APP_FILES = ("Production/Desk/studio.py", "Production/Desk/server.py", "Production/Desk/service/projects.py")
 PROJECT_FILES = ("Production/Tools/board.py", "Production/Desk/server.py", "Production/Records/desk.json",
                  "Production/Desk/catalog/maintenance.json", "Production/Desk/catalog/participation.json")
@@ -402,6 +402,10 @@ class Diagnosis:
             if old and i >= 3:
                 self.add(key, label, "unconfigured", "当前项目未启用美术", "仅影响美术工序。",
                          "需要时按旧项目升级说明先做只读预检。")
+            elif (key == "art_skills" and items.get("art-direction") == "missing"
+                  and all(value == "ready" for name, value in items.items() if name != "art-direction")):
+                self.add(key, label, "missing", "art-direction", "美术方向入口缺失，可能是旧版项目。",
+                         "按升级说明分别预检项目脚本与技能，保留定制内容。")
             else:
                 self.add(key, label, group(items.values()), summary(items),
                          "该流程可能不完整。", "核对列出的项目组件和同一项目的备份。")

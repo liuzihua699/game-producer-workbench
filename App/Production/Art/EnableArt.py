@@ -14,7 +14,7 @@ from pathlib import Path
 
 APP = Path(__file__).absolute().parents[2]
 DESK = APP / "Production/Desk"
-VERSION = "1.3.1"
+VERSION = "1.4.0"
 
 
 def check_import(path):
@@ -40,7 +40,7 @@ except (OSError, ImportError, SyntaxError):
     sys.exit(f"缺少 {VERSION} 组件，请先核对工作台安装。")
 
 LEGACY_VERSIONS = ("1.1.0", "1.2.0", "1.2.1")
-BACKUP_VERSIONS = (*LEGACY_VERSIONS, "1.3.0", VERSION)
+BACKUP_VERSIONS = (*LEGACY_VERSIONS, "1.3.0", "1.3.1", VERSION)
 BACKUPS = "Work/Desk/art-upgrades"
 CATALOG = "Production/Desk/catalog/roles.json"
 # 1.0.0 (b9454e3) 的 init 直接复制文件，没有项目运行时版本号。
@@ -109,7 +109,7 @@ LEGACY_ART = {
     "Production/Desk/service/installation.py": "2c751b321a3bdab00c0b13d6d3712c2869b9e90dfa678b09cd1ec362d23193a8",
     "Production/Desk/service/state.py": "fe107c4e4e61919c4ee8976b911af4c93b1fc77783e5f8ced4adcb9c5068e712",
 }
-ART_SKILL_FILES = {name for name in LEGACY_ART if name.startswith(".agents/skills/art-")}
+ART_SKILL_FILES = {name for name in ADDITIONS if name.startswith(".agents/skills/art-")}
 # 1.3.0 更换了美术菜单和安装脚本。旧备份含单文件修复，须逐文件核验当时写入的内容。
 ART_130 = LEGACY_ART | {
     "Production/Desk/service/installation.py": "857b579dbc20d45ba9eb0bc1bae1e98ded58f215b460c9942c590674a0d67c5a",
@@ -139,6 +139,35 @@ PRODUCER_130 = {
     ".agents/skills/producer-workbench/SKILL.md": "3a729732a2c94fe47c449a81e1be413151e8e4f4a1178e7ac8c2deea36ef7f71",
     ".agents/skills/producer-workbench/agents/openai.yaml": "97cb4026082eb606ee103c80e5c57b20ee4eb75aa13bebe8228ed5e6be91c698",
 }
+# 1.3.1 仅更换菜单和说明，项目运行时仍与 1.3.0 相同。
+ART_131 = ART_130 | {
+    ".agents/skills/art-blender/SKILL.md": "6aad32d9b4bd7042c752d784b5a1750780977ac939455aaee25b80769c28340c",
+    ".agents/skills/art-blender/agents/openai.yaml": "1ae51aba7d3d7c74c4e91fd51006dad32ca44b963a6c31e1f0e246a30dc6af7a",
+    ".agents/skills/art-concept/SKILL.md": "b97dff97655481a6f4b93290109311eaf27e445368198ea169162326ab5e87e9",
+    ".agents/skills/art-concept/agents/openai.yaml": "81b4ec76ca0019776ef6ade7ab63a3115d25e56872c79ee674698d3d7d1f3c45",
+    ".agents/skills/art-pipeline/SKILL.md": "73fef98ff241c1d088c193959b780d52dce003e16ec595c367b09804de10ce41",
+    ".agents/skills/art-pipeline/agents/openai.yaml": "dc4352ef93648ec7162f2e5dfa380ff0a61332ced76fffae8fbeead40f8f8d02",
+    ".agents/skills/art-review/SKILL.md": "c83e47c6fe12a8c1e945ce66f2019b415f695c81b1eda83968890fa239f7ca5c",
+    ".agents/skills/art-review/agents/openai.yaml": "21bdfbf2307fa1ee9c713a7a6e2f443bdbab8e27d2b723aa5dcad3c59bb5fd97",
+    ".agents/skills/art-tripo/SKILL.md": "e52e1b44eb3ae697ac063439b5e9fd6cd92986e8d4f7624ebdca9d0dc7d24962",
+    ".agents/skills/art-tripo/agents/openai.yaml": "2d58ea32777cdfaba858aa0517201858377951057362d3d5e2e20749abe5c115",
+}
+PRODUCER_131 = {
+    ".agents/skills/producer-develop/SKILL.md": "ddc9f82219479775a14bea196cb98dd435acfd0b1fc11b7564f50812ac0baba0",
+    ".agents/skills/producer-develop/agents/openai.yaml": "11ee2e9ece01e5a25cc929cd06229e7e31bc664961ad8e1edbbd0bc623522a08",
+    ".agents/skills/producer-discuss/SKILL.md": "45dab1e09c9896af44ce7254fdfcd325fcc43f4229335201d57734953cb590c7",
+    ".agents/skills/producer-discuss/agents/openai.yaml": "f5643a48490a1cc039b1511a5264677c563cf427f8080afde7ad699c01900b83",
+    ".agents/skills/producer-handoff/SKILL.md": "238c214a694f5a6761a77902734b4e06472a745ed3a357e7fc4f1041c85bd470",
+    ".agents/skills/producer-handoff/agents/openai.yaml": "ccc7ac7143c475a7c6a2e4cd248854f8c4d6d110aa148d0289d44aeccd2f1245",
+    ".agents/skills/producer-proposal/SKILL.md": "eb959fafe11478bc47e562599d88162b78a7616731bdcf5da66378d450c68806",
+    ".agents/skills/producer-proposal/agents/openai.yaml": "7cb66cecc4a10c8eee5f711e01d6ed1caa3d9d4bbb2219295f62e81029d74f36",
+    ".agents/skills/producer-prototype/SKILL.md": "36db6a17e6145e861a41a0d8d51c9a4fc5b945205c0d819b9818162080db5c34",
+    ".agents/skills/producer-prototype/agents/openai.yaml": "6cae25d8d45a7fcfeecb024799dfacdff9d8d0b26037e5897d789bb9799a3e50",
+    ".agents/skills/producer-workbench/SKILL.md": "04a869584e2a37d76dc7bf4170a67927626c0336c98b5e00ebf0613a594f0f5a",
+    ".agents/skills/producer-workbench/agents/openai.yaml": "eddc2bbf14aa166b941b6ab39655d7864a5020ccb9b9008616bf9737fdd2b242",
+}
+HISTORY = {**dict.fromkeys(LEGACY_VERSIONS, LEGACY_ART), "1.3.0": ART_130, "1.3.1": ART_131}
+INSTALLATION = "Production/Desk/service/installation.py"
 # 只区分原装模板与项目定制项，旧帮助可保留或移出，不参与任何写入。
 LEGACY_KEPT = {
     ".agents/skills/producer-help/SKILL.md": {
@@ -156,6 +185,7 @@ LEGACY_KEPT = {
         "55982cc4459356dac8af455ab89f51459260fe1f5f4c10b1ee8c62a8a8a25613",
     },
     "Production/Start.md": {
+        "46e1c3687b2fad7126d29fa0ece0daee731d4d81cf0e44d165d6abae37de9b8f",
         "eebf7e15009116262079b76952834e57ec292a9b26d5ad1382302efd1fe00729",
     },
 }
@@ -202,12 +232,13 @@ def validate(root, project, *, upgraded):
     configured = {r["id"] for r in state["roles"] if r["configured"]}
     missing = sorted(required - configured)
     require(not missing, "缺少或无法读取岗位配置，" + "、".join(missing))
+    return state
 
 
 def art_hashes(files, version):
     if version != VERSION:
-        pins = ORIGINAL | (ART_130 if version == "1.3.0" else LEGACY_ART)
-        return {name: pins[name] for name in REPLACE | ADDITIONS}
+        pins = ORIGINAL | HISTORY[version]
+        return {name: pins.get(name) for name in REPLACE | ADDITIONS}
     return {name: digest(files[name]) for name in REPLACE | ADDITIONS}
 
 
@@ -215,16 +246,21 @@ def plan(root, project, files, *, restore_version=None):
     """逐文件检查整个运行时，拒绝未知版本、混装和新增目标冲突。"""
     before = {name: read(root, name) for name in files.keys() | ORIGINAL.keys()}
     hashes = {name: digest(data) for name, data in before.items()}
-    # 旧项目以安装脚本识别整套原件。恢复 1.0.0 后仍须按原备份的版本复查。
-    script = "Production/Desk/service/installation.py"
-    runtime = LEGACY_VERSIONS[-1] if hashes[script] == LEGACY_ART[script] else restore_version or VERSION
+    # 安装脚本区分运行时。旧版备份回滚到 1.0.0 时仍核验原来部署的版本。
+    script = hashes[INSTALLATION]
+    runtime = restore_version or VERSION
+    if script == LEGACY_ART[INSTALLATION]:
+        runtime = LEGACY_VERSIONS[-1]
+    elif script == ART_130[INSTALLATION]:
+        runtime = "1.3.0" if restore_version == "1.3.0" else "1.3.1"
     target = art_hashes(files, runtime)
-    # 新工具也能只补一个未变化的脚本。回滚该修复时，保留原运行时和已独立更新的整组菜单。
-    if restore_version not in LEGACY_VERSIONS and hashes[script] in (LEGACY_ART[script], ART_130[script]):
-        if all(hashes[name] == ART_130[name] for name in ART_SKILL_FILES):
-            target.update({name: ART_130[name] for name in ART_SKILL_FILES})
-        elif restore_version != "1.3.0" and all(hashes[name] == digest(files[name]) for name in ART_SKILL_FILES):
-            target.update({name: digest(files[name]) for name in ART_SKILL_FILES})
+    # 运行时与菜单可分别更新。只接受整套原版菜单，不隐式增添新版入口。
+    if script != ORIGINAL[INSTALLATION]:
+        for version in (VERSION, "1.3.1", "1.3.0", LEGACY_VERSIONS[-1]):
+            menu = art_hashes(files, version)
+            if all(hashes[n] == menu[n] for n in ART_SKILL_FILES):
+                target.update({n: menu[n] for n in ART_SKILL_FILES})
+                break
     old = {name for name in REPLACE if hashes[name] == ORIGINAL[name]}
     new = {name for name in REPLACE if hashes[name] == target[name]}
     conflicts = (REPLACE - old - new) | {name for name in ADDITIONS
@@ -237,12 +273,32 @@ def plan(root, project, files, *, restore_version=None):
     kept = sorted(name for name in ORIGINAL.keys() - REPLACE
                   if hashes[name] != ORIGINAL[name] and before[name] != files.get(name)
                   and (name not in PRODUCER_130 or hashes[name] != PRODUCER_130[name])
+                  and (name not in PRODUCER_131 or hashes[name] != PRODUCER_131[name])
                   and hashes[name] not in LEGACY_KEPT.get(name, ()))
     # 即使没有业务记录，也要检查备份位置和岗位的可用性。
     path = local(root, BACKUPS)
     require(not path.exists() or path.is_dir(), "备份位置被文件占用")
     validate(root, project, upgraded=not changes)
     return changes, kept
+
+
+def runtime_plan(root, project, files, *, rollback=False):
+    """单独升级已启用美术的项目运行时。既不补件也不改菜单、岗位和记录。"""
+    before = {name: read(root, name) for name in SCRIPTS}
+    hashes = {name: digest(data) for name, data in before.items()}
+    target = {name: digest(files[name]) for name in SCRIPTS}
+    if hashes != target:
+        require(any(all(hashes[n] == pins.get(n, ORIGINAL.get(n)) for n in SCRIPTS)
+                    for pins in (LEGACY_ART, ART_130)),
+                "需要完整的原版美术运行时，请先核对项目版本、缺件或定制内容")
+    path = local(root, BACKUPS)
+    require(not path.exists() or path.is_dir(), "备份位置被文件占用")
+    state = validate(root, project, upgraded=True)
+    if rollback:
+        require(not any(task.get("artFlow", {}).get("directionGate") for task in state["tasks"]),
+                "项目已使用新版选稿流程，旧脚本无法读取，拒绝回滚")
+    changes = {n: (before[n], target[n]) for n in sorted(SCRIPTS) if hashes[n] != target[n]}
+    return changes, []
 
 
 def save(path, data):
@@ -261,7 +317,7 @@ def move(src, dst):
         src.unlink()
 
 
-def commit(root, project, files, folder, changes, *, restore_version=None):
+def commit(root, project, files, folder, changes, *, restore_version=None, runtime=False):
     """先刷盘所有新内容，原件逐个移入本次备份。失败时按相反顺序撤销移动。"""
     rollback = restore_version is not None
     for i, (_, data) in enumerate(changes.values()):
@@ -287,7 +343,9 @@ def commit(root, project, files, folder, changes, *, restore_version=None):
         for name, (_, data) in changes.items():
             require(read(root, name) == data, f"写入后核对失败，{name}")
         expected = {name: (data, digest(old)) for name, (old, data) in changes.items()} if rollback else {}
-        require(plan(root, project, files, restore_version=restore_version)[0] == expected, "写入后的运行时不完整")
+        actual = (runtime_plan(root, project, files, rollback=rollback) if runtime else
+                  plan(root, project, files, restore_version=restore_version))
+        require(actual[0] == expected, "写入后的运行时不完整")
         save(local(folder.parent if rollback else folder, "rolled-back" if rollback else "complete"), b"ok\n")
     except BaseException:
         unresolved = []
@@ -305,15 +363,17 @@ def commit(root, project, files, folder, changes, *, restore_version=None):
         raise
 
 
-def apply(root, project, files, changes):
+def apply(root, project, files, changes, *, runtime=False):
     record = dict(schema=1, version=VERSION, project=project.id, nonce=uuid.uuid4().hex,
                   changes={name: [digest(old), digest(new)] for name, (old, new) in changes.items()})
+    if runtime:
+        record["runtime"] = True
     raw = encode(record, indent=2)
     key = digest(raw)[:32]
     folder = local(root, BACKUPS + "/" + key)
     folder.mkdir(parents=True)
     save(local(folder, "manifest.json"), raw)
-    commit(root, project, files, folder, changes)
+    commit(root, project, files, folder, changes, runtime=runtime)
     return key
 
 
@@ -332,11 +392,21 @@ def restore_plan(root, project, files, key):
     require(marker in (None, b"ok\n"), "回滚标记损坏")
     version = record["version"]
     target = art_hashes(files, version)
+    runtime = record.get("runtime", False)
+    require(type(runtime) is bool and (not runtime or version == VERSION), "备份类型与版本不符")
+    if runtime:
+        # 清单只作定位。旧运行时的完整差异必须由发行原件和本版运行时重新推导。
+        candidates = []
+        for pins in (LEGACY_ART, ART_130):
+            old = ORIGINAL | pins
+            candidates.append({n: [old[n], target[n]] for n in SCRIPTS if old[n] != target[n]})
+        require(record["changes"] in candidates, "运行时备份不是完整的原版升级")
     changes = {}
     for i, (name, stamps) in enumerate(record["changes"].items()):
         require(name in REPLACE | ADDITIONS, "备份路径超出白名单")
-        old = read(folder, f"{i}.before") if name in REPLACE else None
-        require(digest(old) == ORIGINAL.get(name) and stamps == [digest(old), target[name]]
+        old = read(folder, f"{i}.before") if runtime or name in REPLACE else None
+        expected = stamps[0] if runtime else ORIGINAL.get(name)
+        require(digest(old) == expected and stamps == [digest(old), target[name]]
                 and digest(old) != target[name], f"备份原件校验失败，{name}")
         installed = read(root, name)
         hint = "，请先还原技能至备份对应的版本" if name in ART_SKILL_FILES else ""
@@ -344,7 +414,7 @@ def restore_plan(root, project, files, key):
                 f"备份状态与项目不匹配，拒绝回滚，{name}{hint}")
         changes[name] = installed, old
     require(changes, "备份清单为空")
-    return folder, version, None if marker else changes
+    return folder, version, None if marker else changes, runtime
 
 
 def run(args):
@@ -354,7 +424,17 @@ def run(args):
     files = source()
     restore = restore_plan(root, project, files, args.rollback) if args.rollback is not None else None
     restore_version = restore[1] if restore else None
-    changes, kept = plan(root, project, files, restore_version=restore_version)
+    runtime = getattr(args, "upgrade_runtime", False)
+    require(not (restore and runtime), "回滚请只指定 --rollback 和备份编号")
+    if restore:
+        runtime = restore[3]
+
+    def proposal(identity):
+        if runtime:
+            return runtime_plan(root, identity, files, rollback=bool(restore and restore[2]))
+        return plan(root, identity, files, restore_version=restore_version)
+
+    changes, kept = proposal(project)
     if not restore:
         missing = [name for name, (_, stamp) in changes.items() if digest(files[name]) != stamp]
         require(not missing, "请先从同版备份补齐旧美术文件，" + "、".join(missing))
@@ -369,21 +449,22 @@ def run(args):
         return dict(result, state="ready" if changes else "unchanged")
     with writing(root) as locked, writer(root):
         require(locked == project and source() == files
-                and plan(root, locked, files, restore_version=restore_version) == (changes, kept),
+                and proposal(locked) == (changes, kept),
                 "预检后项目已变化，请重新运行 --check")
         if restore:
             require(restore_plan(root, locked, files, args.rollback) == restore, "备份已变化，请重新核对")
-            folder, _, changes = restore
+            folder, _, changes, _ = restore
             work = local(folder, "restore-" + uuid.uuid4().hex)
             work.mkdir()
-            commit(root, project, files, work, changes, restore_version=restore_version)
+            commit(root, project, files, work, changes, restore_version=restore_version, runtime=runtime)
             return dict(result, state="rolled-back", backup=args.rollback)
         writes = {name: (old, files[name]) for name, (old, _) in changes.items()}
-        return dict(result, state="applied", backup=apply(root, project, files, writes))
+        return dict(result, state="applied", backup=apply(root, project, files, writes, runtime=runtime))
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    cli.add_argument("--upgrade-runtime", action="store_true", help="仅升级已启用美术的原版项目脚本，保留项目技能")
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="只读核对当前项目，列出改动和保留项（默认）")
     mode.add_argument("--apply", action="store_true", help="备份并升级当前项目")

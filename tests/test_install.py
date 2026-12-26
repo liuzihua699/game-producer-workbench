@@ -61,7 +61,7 @@ class InstallTests(unittest.TestCase):
         self.package.mkdir()
         shutil.copyfile(SCRIPT, self.package / "install.py")
         for key in ("App/" + installer.EXE, "App/Production/Desk/server.py",
-                    "App/Production/Tools/UpdateSkills.py",
+                    *installer.DIRECTION_COMPONENTS,
                     "App/Production/Desk/Templates/项目/board.py",
                     "skills/game-producer/SKILL.md", "skills/producer-projects/SKILL.md",
                     "skills/game-producer/agents/openai.yaml",
@@ -78,7 +78,7 @@ class InstallTests(unittest.TestCase):
                 path.write_bytes(key.encode())
         (self.base / "json.py").write_text(
             f"open({str(self.sentinel)!r}, 'w').close()\n", encoding="utf-8")
-        self.version("1.3.1")
+        self.version("1.4.0")
 
     def version(self, number):
         (self.package / "VERSION").write_bytes((number + "\n").encode())
@@ -179,7 +179,7 @@ class InstallTests(unittest.TestCase):
         exe = self.package / "App" / installer.EXE
         exe.unlink()
         self.assertIn("Release", self.invoke("--check", code=4)["next"])
-        self.version("1.3.1")
+        self.version("1.4.0")
         (self.package / "README.md").write_bytes(b"modified")
         self.invoke("--install", code=4)
         manifest(self.package)
@@ -188,6 +188,20 @@ class InstallTests(unittest.TestCase):
         manifest(self.package)
         (self.package / "skills/producer-projects/SKILL.md").unlink()
         manifest(self.package)
+        self.invoke("--check", code=4)
+        self.assertFalse(self.sandbox.exists())
+
+    def test_140_release_requires_complete_art_direction_components(self):
+        for name in installer.DIRECTION_COMPONENTS:
+            with self.subTest(name=name):
+                file = self.package / name
+                original = file.read_bytes()
+                file.unlink()
+                manifest(self.package)
+                self.invoke("--install", code=4)
+                self.assertFalse(self.sandbox.exists())
+                file.write_bytes(original)
+        self.version("1.3.1")
         self.invoke("--check", code=4)
         self.assertFalse(self.sandbox.exists())
 
@@ -218,10 +232,10 @@ class InstallTests(unittest.TestCase):
                 "App/Production/Desk/starter/.agents/skills/producer-help/agents/openai.yaml",
                 "skills/game-producer/SKILL.md", "skills/game-producer/agents/openai.yaml",
                 "skills/producer-projects/SKILL.md", "skills/producer-projects/agents/openai.yaml"]
-        if version in ("1.2.0", "1.2.1", "1.3.0"):
+        if version in ("1.2.0", "1.2.1", "1.3.0", "1.3.1"):
             keys.extend(["skills/producer-doctor/SKILL.md", "skills/producer-doctor/agents/openai.yaml",
                          "skills/producer-doctor/scripts/check.py"])
-        if version == "1.3.0":
+        if version in ("1.3.0", "1.3.1"):
             keys = [key for key in keys if "/producer-help/" not in key]
             keys.extend(["App/Production/Tools/UpdateSkills.py", "skills/producer-ask/SKILL.md",
                          "skills/producer-ask/agents/openai.yaml"])
@@ -236,7 +250,7 @@ class InstallTests(unittest.TestCase):
         (self.home / installer.RECEIPT).write_bytes(json.dumps(data).encode())
 
     def test_legacy_upgrade_after_interrupted_commit(self):
-        for version in ("1.0.0", "1.1.0", "1.2.0", "1.2.1", "1.3.0"):
+        for version in ("1.0.0", "1.1.0", "1.2.0", "1.2.1", "1.3.0", "1.3.1"):
             with self.subTest(version=version):
                 self.use_sandbox(version)
                 self.seed_legacy(version)
@@ -258,7 +272,7 @@ class InstallTests(unittest.TestCase):
                 with mock.patch.object(installer, "validate_installed", side_effect=interrupt):
                     with self.assertRaisesRegex(installer.Problem, "已回滚"):
                         installer.run(self.package, args)
-                self.assertEqual(placed, [(True, True, "1.3.1")])
+                self.assertEqual(placed, [(True, True, "1.4.0")])
                 after = read_only_snapshot(self.sandbox)
                 self.assertEqual(after[0], before[0])
                 self.assertEqual(after[1].keys(), before[1].keys())
@@ -309,11 +323,11 @@ class InstallTests(unittest.TestCase):
         self.version("1.2.1")
         self.invoke("--check", code=4)
         self.assertFalse(self.sandbox.exists())
-        self.version("1.3.1")
+        self.version("1.4.0")
         self.seed_legacy("1.2.1")
         receipt = self.home / installer.RECEIPT
         data = json.loads(receipt.read_bytes())
-        for version in ("1.2.2", "1.3.0", "1.3.1"):
+        for version in ("1.2.2", "1.3.0", "1.3.1", "1.4.0"):
             data["version"] = version
             receipt.write_bytes(json.dumps(data).encode())
             before = read_only_snapshot(self.sandbox)
@@ -465,7 +479,7 @@ class InstallTests(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), b"user modification")
                 path.write_bytes(original)
         (self.home / "App" / "unknown").mkdir()
-        self.version("1.3.2")
+        self.version("1.4.1")
         self.invoke("--upgrade", code=5)
         self.assertTrue((self.home / "App" / "unknown").is_dir())
 
@@ -480,6 +494,7 @@ class InstallTests(unittest.TestCase):
                 self.sandbox / "project/.agents/skills/producer-help/agents/openai.yaml",
                 self.sandbox / "project/.agents/skills/producer-workbench/SKILL.md",
                 self.sandbox / "project/.agents/skills/art-pipeline/SKILL.md",
+                self.sandbox / "project/.agents/skills/art-direction/SKILL.md",
                 self.sandbox / "project/Production/Start.md",
                 self.sandbox / "project/Production/Desk/service/installation.py"]
         for path in keep:
@@ -501,9 +516,9 @@ class InstallTests(unittest.TestCase):
             self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns),
                              before[path.relative_to(self.sandbox).as_posix()])
         self.assertFalse(any(".backup" in str(p) for p in self.sandbox.rglob("*")))
-        self.version("1.3.2")
+        self.version("1.4.1")
         self.invoke("--upgrade")
-        self.version("1.3.1")
+        self.version("1.4.0")
         self.invoke("--upgrade", code=5)
 
     def test_failed_commit_rolls_back_first_install_and_upgrade(self):
@@ -522,7 +537,7 @@ class InstallTests(unittest.TestCase):
         self.version("2.0.0")
         failed("--upgrade")
         self.assertEqual(snapshot(self.sandbox), before)
-        self.version("1.3.1")
+        self.version("1.4.0")
         self.invoke("--verify")
 
     def test_prerequisite_diagnostics(self):

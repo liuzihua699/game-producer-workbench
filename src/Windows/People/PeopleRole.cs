@@ -67,7 +67,7 @@ internal sealed partial class PeopleView
                     Put(head, ReportLine(job, report));
                     if (job != null) Put(head, Status(job.Task), 1);
                     item.Children.Add(head);
-                    item.Children.Add(Gap(Prose(Field(report, "text"), 13.5, Ink), t: 4, b: 7));
+                    item.Children.Add(Gap(Prose(Field(report, "text"), 13.5, Ink), t: Ui.Space(4, 10), b: Ui.Space(6, 12)));
                     item.Children.Add(Prose(id + "   " + (job == null ? "当前任务不可用" : Field(job.Task, "title")),
                         12.5, job == null ? Muted : Green));
                     if (job == null) Add(Gap(item, 10, 11, 10, 11));
@@ -100,8 +100,8 @@ internal sealed partial class PeopleView
         var body = Gap(new StackPanel(), 12, 16, 14, 16);
         void Section(string title, string text)
         {
-            body.Children.Add(Gap(Label(title, 14, Ink, true), b: 6));
-            body.Children.Add(Gap(Prose(text == "" ? "暂无说明" : text), b: 19));
+            body.Children.Add(Gap(Label(title, 14, Ink, true), b: Ui.Space(6, 12)));
+            body.Children.Add(Gap(Prose(text == "" ? "暂无说明" : text), b: Ui.Space(16, 28)));
         }
         if (!Flag(role, "configured")) body.Children.Add(Gap(Ui.Badge("未配置", "orange"), b: 12));
         Section("岗位职责", Field(role, "mission"));
@@ -114,7 +114,7 @@ internal sealed partial class PeopleView
     private Button TaskLink(Work job, FrameworkElement item, string key)
     {
         var link = Click(item, key, "查看任务 " + job.Id + " " + Field(job.Task, "title"), () => _ctx.Go("task/" + job.Id));
-        link.Padding = new Thickness(10, 12, 10, 12);
+        link.Padding = new Thickness(10, Ui.Space(10, 18), 10, Ui.Space(10, 18));
         return link;
     }
 
@@ -133,8 +133,8 @@ internal sealed partial class PeopleView
         content.Children.Add(Gap(Prose(OverviewData.Join(job.Id, detail, Field(task, "milestone"), evidence), 12.5, Muted), t: 4));
         foreach (var report in job.Latest.Take(job.Live ? job.Latest.Length : 1))
         {
-            content.Children.Add(Gap(ReportLine(job, report), t: 7));
-            content.Children.Add(Gap(Prose(Field(report, "text"), lines: job.Live ? 0 : 2), t: 2));
+            content.Children.Add(Gap(ReportLine(job, report), t: Ui.Space(7, 15)));
+            content.Children.Add(Gap(Prose(Field(report, "text"), lines: job.Live ? 0 : 2), t: Ui.Space(2, 6)));
         }
         if (job.Latest.Length == 0)
             content.Children.Add(Gap(Prose("暂无岗位回报 · 任务更新 " + Stamp(job.Updated), 12.5, Muted), t: 6));

@@ -13,6 +13,8 @@ FILE = "Production/Records/art.json"
 PREVIEW = 1_000_000_000
 MODELS = {".blend", ".fbx", ".glb", ".gltf", ".obj", ".usdz", ".usd", ".stl"}
 CLOSED = {"done", "skipped"}
+IMAGES = {ext for ext, mime in evidence.TYPES.items() if mime.startswith("image/")}
+DIRECTION = ("studies", "critique", "direction")
 _SECRET = re.compile(r"(?i)\b(?:tsk[_-]|sk-|gh[pousr]_|bearer\s+)\S+|"
                      r"(?:api[ _-]?key|access[ _-]?token|token|password|secret)\b['\" \t]*[:：=]"
                      r"|(?:密钥|口令|密码|令牌)\s*[:：=]|https?://\S*\?\S+")
@@ -30,11 +32,17 @@ def role_prefix(project):
 
 
 def preset(name, project, roles):
-    require(name in ("prop", "character"), "未知美术预设")
+    require(name in ("prop", "character", "illustration"), "未知美术预设")
     prefix = role_prefix(project)
     engine = "engine" if prefix + "engine" in roles else "ue"
-    steps = [
-        ("brief", "需求与授权", "producer"),
+    steps = [("brief", "需求与授权", "producer")]
+    if name != "prop":
+        steps += [
+            ("studies", "风格试稿", "visual"),
+            ("critique", "独立审美复核", "art"),
+            ("direction", "选定画风", "producer"),
+        ]
+    steps += [
         ("concept", "原画与多视图", "visual"),
         ("split", "分件与命名", "visual"),
         ("review", "原画复核", "art"),
@@ -50,6 +58,10 @@ def preset(name, project, roles):
         ("final", "成品审稿", "art"),
         ("feedback", "用户定稿反馈", "producer"),
     ]
+    if name == "illustration":
+        steps = [step for step in steps if step[0] in {"brief", *DIRECTION, "concept", "review", "final", "feedback"}]
+        steps[4] = ("concept", "正式原画", "visual")
+        steps[5] = ("review", "画面与用途验收", "art")
     return [dict(id=key, title=title, role=role if role == "producer" else prefix + role,
                  optional=key in ("tripo", "animation")) for key, title, role in steps]
 
@@ -71,16 +83,23 @@ def _stage(row, project, roles):
 
 
 def _new(spec, project, roles=None):
-    require(isinstance(spec, dict) and set(spec) == {"taskCreatedAt", "at", "title", "stages", "events", "rev"},
+    require(isinstance(spec, dict) and set(spec) - {"directionGate"} ==
+            {"taskCreatedAt", "at", "title", "stages", "events", "rev"},
             "美术工序字段不完整")
     check_timestamp(spec["at"])
     rows = spec["stages"]
     require(isinstance(rows, list) and rows, "工序必须是非空数组")
     stages = [_stage(row, project, roles) for row in rows]
     require(len({s["id"] for s in stages}) == len(stages), "工序编号重复")
+    # 旧版自定义工序也可能有同名节点。只对明确启用的新流程应用选稿约束。
+    if "directionGate" in spec:
+        require(spec["directionGate"] is True and tuple(s["id"] for s in stages[:4]) == ("brief", *DIRECTION)
+                and not any(s["optional"] for s in stages[:4]) and stages[3]["role"] == "producer"
+                and stages[1]["role"] != stages[2]["role"], "画风工序或分工无效")
     require(isinstance(spec["events"], list) and type(spec["rev"]) is int
             and spec["rev"] == 1 + len(spec["events"]) <= 10_000_000, "美术工序历史或修订号无效")
     return dict(title=_text(spec["title"], "美术流程标题"), rev=1, at=spec["at"], stages=stages,
+                **({"directionGate": True} if "directionGate" in spec else {}),
                 budget=0, spent=0, reserved=0, pending=False, overBudget=False,
                 authorization="", charges=[], authorizations=[])
 
@@ -206,11 +225,48 @@ _FIELDS = {
 }
 
 
+def _direction_proofs(flow, event, items):
+    key = event["stage"]
+    if key == "studies":
+        require(all(_suffix(row["path"]) in IMAGES for row in items), "试稿只收图片，每个候选单独一张")
+        if event.get("established"):
+            require(len(items) == 1, "沿用既定画风请只提交一张已获认可的基准图")
+        else:
+            require(len(items) >= 2 and len({row["sha256"] for row in items}) == len(items),
+                    "请交至少两张内容不同的候选图，沿用已确认的基准才可用 --established")
+    elif key == "critique":
+        require(any(_suffix(row["path"]) in (".txt", ".md") for row in items),
+                "请附独立审美复核报告 .md 或 .txt，写明取舍、辨识度与待修问题")
+    elif key == "direction":
+        require(len(items) == 1 and any(row["sha256"] == items[0]["sha256"] and row["path"] == items[0]["path"]
+                                       for row in flow["stages"][1]["evidence"]),
+                "请从本轮试稿中选定一张原图，混合或重画须先退回试稿")
+
+
+def _inspect_submission(root, event):
+    # 只在提交时核对原件格式。历史重放即使遇到原件丢失也能继续显示和退回。
+    for row in event["evidence"]:
+        ext = _suffix(row["path"])
+        if event["stage"] == "critique" and ext not in (".md", ".txt"):
+            continue
+        _, data = evidence.preview(root, dict(evidence=[row["path"]], sha256=[row["sha256"]]), 0)
+        if event["stage"] == "critique":
+            require(data.decode("utf-8").strip(), "审美复核报告不能为空")
+
+
 def _apply(flow, event, project, refs, roles=None):
     require(isinstance(event, dict), "工序历史格式无效")
     action = _text(event.get("action"), "操作")
     require(action in _FIELDS, "未知工序操作")
     fields = _FIELDS[action] | {"action", "at", "note"}
+    gated = flow.get("directionGate")
+    if gated and action == "done":
+        if event.get("stage") == "studies" and "established" in event:
+            fields.add("established")
+            require(event["established"] is True, "既定画风须明确登记")
+        if event.get("stage") == "direction":
+            fields.add("confirmed")
+            require(event.get("confirmed") is True, "只在用户明确选定画风后登记 --confirmed 和依据")
     if action == "done" and event.get("stage") == "feedback":
         fields.add("confirmed")
         require(event.get("confirmed") is True, "仅用户明确同意定稿后才能登记 --confirmed")
@@ -223,6 +279,8 @@ def _apply(flow, event, project, refs, roles=None):
     flow["at"] = event["at"]
     rev = flow["rev"]
     if action in ("authorize", "revoke"):
+        if gated and action == "authorize":
+            require(flow["stages"][3]["status"] == "done", "请先完成审美复核并由用户选定画风")
         _authorization(flow, event)
         return
     stages = flow["stages"]
@@ -240,6 +298,10 @@ def _apply(flow, event, project, refs, roles=None):
         require(role != stage["role"], "请指定不同的岗位，不能自审或重复指派")
         if action == "assign":
             require(status in ("queued", "blocked") and key != "feedback", "只能改派待办或阻塞工序，用户定稿反馈不可改派")
+            if gated:
+                require(key != "direction", "选定画风只能由制作人据实登记")
+                if key in ("studies", "critique"):
+                    require(role != stages[2 if key == "studies" else 1]["role"], "试稿与审美复核须由不同岗位负责")
             previous = stage["role"]
             stage["role"] = role
             _record(stage, event, rev, status)
@@ -279,6 +341,8 @@ def _apply(flow, event, project, refs, roles=None):
             require(any(c["status"] == "spent" and c["rev"] > last_reset for c in flow["charges"]),
                     "本轮没有已核实的扣费或免费交付，离线请明确跳过 Tripo")
         stage["evidence"] = _proofs(event["evidence"], rev)
+        if gated:
+            _direction_proofs(flow, event, stage["evidence"])
         status = "done"
     _record(stage, event, rev, status)
 
@@ -328,13 +392,22 @@ def write(root, task_id, action, rev=None, **data):
                 stages = preset(data["preset"], project, roles)
             spec = dict(taskCreatedAt=task["history"][0]["at"], at=timestamp(),
                         title=data.get("title", task["title"]), stages=stages, events=[], rev=1)
+            if data.get("preset") in ("character", "illustration"):
+                spec["directionGate"] = True
+            elif data.get("with_direction"):
+                head = preset("illustration", project, roles)[:4]
+                require(isinstance(stages, list) and stages, "自定义工序必须是非空数组")
+                if isinstance(stages[0], dict) and stages[0].get("id") == "brief":
+                    head[0], stages = stages[0], stages[1:]
+                spec.update(directionGate=True, stages=head + stages)
             _new(spec, project, roles)
             book["flows"][task_id] = spec
         else:
             require(task_id in flows, "此任务尚未登记美术工序，请先 init")
             flow = flows[task_id]
             require(type(rev) is int and rev == flow["rev"], f"版本冲突，当前 rev 为 {flow['rev']}，请先用 show 核对")
-            if action in ("start", "resume", "skip", "done", "reserve"):
+            if action in ("start", "resume", "skip", "done", "reserve") or (
+                    flow.get("directionGate") and action == "authorize"):
                 for item in proofs(flow):
                     require(_digest(root, item["path"]) == item["sha256"], "上游工序证据内容已改变，请恢复原件或退回")
             if action == "done":
@@ -342,6 +415,8 @@ def write(root, task_id, action, rev=None, **data):
                 data["evidence"] = [dict(path=p, sha256=_digest(root, p)) for p in paths]
             event = dict(data, action=action, at=timestamp())
             _apply(flow, event, project, refs, roles)
+            if flow.get("directionGate") and action == "done" and event["stage"] in DIRECTION:
+                _inspect_submission(root, event)
             spec = book["flows"][task_id]
             spec["events"].append(event)
             spec["rev"] = flow["rev"]

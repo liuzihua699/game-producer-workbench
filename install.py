@@ -33,6 +33,14 @@ LEGACY_SKILLS = ("game-producer", "producer-projects")
 DOCTOR_SKILLS = (*LEGACY_SKILLS, "producer-doctor")
 SKILLS = tuple(sorted((*DOCTOR_SKILLS, "producer-ask")))
 ASK_VERSION = (1, 3, 0)
+DIRECTION_VERSION = (1, 4, 0)
+DIRECTION_COMPONENTS = {
+    "App/Production/Art/EnableArt.py", "App/Production/Tools/UpdateSkills.py",
+    "App/Production/Desk/art.py", "App/Production/Desk/service/artflow.py",
+    "App/Production/Desk/service/installation.py",
+    "App/Production/Desk/starter/.agents/skills/art-direction/SKILL.md",
+    "App/Production/Desk/starter/.agents/skills/art-direction/agents/openai.yaml",
+}
 COMPONENTS = ("App", *("skills/" + name for name in SKILLS))
 SHORTCUT = "游戏制作人工作台.lnk"
 RECEIPT = ".workbench-install.json"
@@ -161,11 +169,12 @@ def managed(name):
     return any(name.startswith(prefix + "/") for prefix in COMPONENTS)
 
 
-def validate_files(files, code, help_text, *, skills=SKILLS):
+def validate_files(files, code, help_text, *, version, skills=SKILLS):
     required = {f"skills/{skill}/{name}" for skill in skills for name in ("SKILL.md", "agents/openai.yaml")}
     if "producer-doctor" in skills:
         required.add("skills/producer-doctor/scripts/check.py")
     require(isinstance(files, dict) and "App/" + EXE in files
+            and (version < DIRECTION_VERSION or DIRECTION_COMPONENTS <= files.keys())
             and {name for name in files if name.startswith("skills/")} == required
             and any(name.startswith("App/Production/Desk/") and name.endswith(".py") for name in files)
             and all(valid_relative(name) and managed(name) and isinstance(value, str)
@@ -194,10 +203,11 @@ def release(root):
                 inventory(root, 4, RELEASE_HELP, package=True) == expected,
                 4, "发行包含缺失、多余或遭修改的文件。", RELEASE_HELP)
         version = read_small(root / "VERSION", 4, "找不到发行版本。", RELEASE_HELP).decode("utf-8").strip()
-        require(parse_version(version, 4, RELEASE_HELP) >= ASK_VERSION,
+        incoming = parse_version(version, 4, RELEASE_HELP)
+        require(incoming >= DIRECTION_VERSION,
                 4, "发行版本与安装器不匹配。", RELEASE_HELP)
         files = {name: value for name, value in expected.items() if name.startswith(("App/", "skills/"))}
-        validate_files(files, 4, RELEASE_HELP)
+        validate_files(files, 4, RELEASE_HELP, version=incoming)
         return version, files
     except (OSError, UnicodeError) as exc:
         raise Problem(4, "发行包无法完整读取。", RELEASE_HELP) from exc
@@ -422,7 +432,7 @@ def read_receipt(loc, code, tip):
     else:
         require(version >= ASK_VERSION, code, "无法识别旧版安装记录。", tip)
         skills = SKILLS
-    validate_files(data["files"], code, tip, skills=skills)
+    validate_files(data["files"], code, tip, version=version, skills=skills)
     return data
 
 

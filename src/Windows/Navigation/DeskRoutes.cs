@@ -8,7 +8,8 @@ internal static class DeskRoutes
 {
     internal static readonly (string Route, string Name, string Icon)[] Primary =
     [
-        ("home", "看板", "grid"), ("tasks", "任务", "tasks"), ("discussions", "讨论", "discussion"),
+        ("home", "首页", "home"), ("map", "看板", "grid"),
+        ("tasks", "任务", "tasks"), ("discussions", "讨论", "discussion"),
         ("results", "成果", "image"), ("team", "团队", "team"), ("memory", "项目记忆", "memory")
     ];
 

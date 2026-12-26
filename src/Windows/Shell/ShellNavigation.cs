@@ -13,14 +13,14 @@ namespace GameProducerWorkbench;
 
 public sealed partial class DeskShell
 {
-    private TextBlock _sync = null!, _currentName = null!, _projectCue = null!, _memoryCount = null!;
+    private TextBlock _sync = null!, _currentName = null!, _projectCue = null!;
     private StackPanel _brand = null!;
     private Border _syncDot = null!, _shortcut = null!, _foldGlyph = null!;
     private Button _fold = null!, _wide = null!, _syncButton = null!, _back = null!;
-    private Button _search = null!, _help = null!, _moreButton = null!, _memoryTab = null!;
+    private Button _search = null!, _help = null!, _moreButton = null!;
     private readonly Border _drawerShade = new() { Visibility = Visibility.Collapsed };
     private readonly Border _moreLayer = new() { Visibility = Visibility.Collapsed, Background = Brushes.Transparent };
-    private bool _pinnedOpen = true, _drawerOpen, _compact, _fullReader, _icons;
+    private bool _pinnedOpen = false, _drawerOpen, _compact, _fullReader, _icons;
 
     private static T Interactive<T>(T control) where T : FrameworkElement
     {
@@ -40,6 +40,7 @@ public sealed partial class DeskShell
         _sidebar.BorderThickness = new Thickness(0, 0, 1, 0);
         _drawerShade.Background = Brush("#271A5246");
         BuildProjects();
+        _sectionTabs.Background = Brush("#FFFFFF");
         _sectionTabs.BorderBrush = Brush(Line);
         _sectionTabs.BorderThickness = new Thickness(0, 0, 0, 1);
         KeyboardNavigation.SetTabNavigation(_moreLayer, KeyboardNavigationMode.Cycle);
@@ -56,7 +57,7 @@ public sealed partial class DeskShell
         _back = Interactive(Glyph("back", "返回（Alt+←）", Back));
         AutomationProperties.SetAutomationId(_back, "desk.back");
         Put(strip, Spaced(_back, 0, 0, 4), 1);
-        _currentName = Label("游戏项目", 13, Emerald, true);
+        _currentName = Label("游戏项目", 12.5, Secondary);
         AutomationProperties.SetAutomationId(_currentName, "studio.current");
         var project = Columns(0, 0, -1);
         _foldGlyph = Put(project, new Border());
@@ -82,19 +83,19 @@ public sealed partial class DeskShell
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(5, 1, 5, 1),
             Child = Label("Ctrl K", 11.5, Muted), Margin = new Thickness(10, 0, 0, 0) };
         _search = Interactive(Click(LineOf(Ui.Icon("search", 16, Secondary),
-            Spaced(Label("搜索", 13, Secondary), 7), _shortcut), "全局搜索", OpenSearch, "搜索本项目的任务、成员和记录（Ctrl+K）"));
+            Spaced(Label("搜索", 12.5, Secondary), 7), _shortcut), "全局搜索", OpenSearch, "搜索本项目的任务、成员和记录（Ctrl+K）"));
         _search.Padding = new Thickness(9, 6, 9, 6);
         _search.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(_search, "desk.search");
         Put(strip, _search, 4);
-        _help = Interactive(Click(LineOf(Ui.Icon("help", 16, Secondary), Spaced(Label("F1", 12, Secondary), 6)),
+        _help = Interactive(Click(Ui.Icon("help", 17, Secondary),
             "使用手册（F1）", () => Navigate("guide"), "使用手册（F1）"));
         _help.Padding = new Thickness(9, 7, 9, 7);
         _help.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(_help, "desk.guide");
         Put(strip, Spaced(_help, 4, 0, 4), 5);
-        var settings = Interactive(Click(LineOf(Ui.Icon("settings", 16, Secondary), Spaced(Label("设置", 13, Ink), 7)),
-            "设置", () => Ui.ShowSettings(this, RefreshAppearance), "设置阅读外观"));
+        var settings = Interactive(Click(LineOf(Ui.Icon("settings", 16, Secondary), Spaced(Label("设置", 12.5, Ink), 7)),
+            "设置", () => Ui.ShowSettings(this, RefreshAppearance), "设置主题、字体与字号。主页面按 Ctrl + 加号或减号调节字号，Ctrl + 0 恢复标准。"));
         settings.Padding = new Thickness(9, 7, 9, 7);
         settings.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(settings, "desk.settings");
@@ -159,8 +160,8 @@ public sealed partial class DeskShell
         _brand.Visibility = width < 960 ? Visibility.Collapsed : Visibility.Visible;
         _back.Margin = new Thickness(width < 960 ? 9 : 0, 0, 4, 0);
         _fold.Margin = new Thickness(width < 960 ? 8 : 0, 0, 0, 0);
-        _shortcut.Visibility = width < 1130 ? Visibility.Collapsed : Visibility.Visible;
-        _sync.Visibility = width < 1080 ? Visibility.Collapsed : Visibility.Visible;
+        _shortcut.Visibility = Visibility.Collapsed;
+        _sync.Visibility = Visibility.Collapsed;
         _fold.MaxWidth = Math.Clamp(width - 680, 295, 390);
 
         // 小窗口中，项目抽屉覆盖在工作区上方。
@@ -171,7 +172,7 @@ public sealed partial class DeskShell
         double reserved = !compact && _pinnedOpen ? rail : 0;
         double available = width - reserved;
         bool full = height < 660 || available < 900;
-        bool icons = available >= 940;
+        bool icons = available >= 960 + (Ui.Size(13) - 15) * 26;
         if (!force && compact == _compact && full == _fullReader && icons == _icons)
             return;
         _compact = compact;
@@ -205,15 +206,14 @@ public sealed partial class DeskShell
         var bar = Columns(0, -1, 0);
         var tabs = LineOf();
         foreach (var (route, name, icon) in DeskRoutes.Primary)
-            tabs.Children.Add(TabButton(route, name, _icons ? icon : "", PageName == route));
-        RefreshMemoryCount();
+            if (route != "memory") tabs.Children.Add(TabButton(route, name, "", PageName == route));
         Put(bar, tabs);
-        var extra = DeskRoutes.Secondary.FirstOrDefault(t => t.Route == PageName);
-        bool selected = extra.Name != null;
+        var extra = MoreRoutes().FirstOrDefault(t => t.Route == PageName);
+        bool selected = extra.Name != null && PageName != "team";
         var color = selected ? Emerald : Secondary;
-        _moreButton = Click(LineOf(Label(selected ? "更多  ·  " + extra.Name : "更多", 13, color, selected),
+        _moreButton = Click(LineOf(Label(selected ? "更多  ·  " + extra.Name : "更多", 12.5, color, selected),
             Spaced(Ui.Icon("down", 14, color), 6)), "更多项目资料", ToggleMore,
-            "打开版本、动态、游戏改动、归档与维护资料");
+            "打开团队、项目记忆、版本、动态、归档与维护资料");
         _moreButton.Padding = new Thickness(10, 8, 10, 8);
         _moreButton.VerticalAlignment = VerticalAlignment.Center;
         if (selected) _moreButton.Background = Brush(Selected);
@@ -227,22 +227,10 @@ public sealed partial class DeskShell
         string color = selected ? Emerald : Secondary;
         var line = LineOf();
         if (icon != "") line.Children.Add(Spaced(Ui.Icon(icon, 16, color), right: 8));
-        line.Children.Add(Label(name, 14, color, selected));
-        var tab = Click(line, name, () => Navigate(route));
-        if (route == "memory")
-        {
-            _memoryTab = tab;
-            _memoryCount = Label("", 11.5, selected ? Emerald : Muted, true);
-            AutomationProperties.SetAutomationId(_memoryCount, "memory-active-count");
-            line.Children.Add(Spaced(new Border
-            {
-                Child = _memoryCount, Padding = new Thickness(6, 1, 6, 1),
-                CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
-                Background = Brush(selected ? Selected : "#F1F5F4")
-            }, 7));
-        }
-        tab.Padding = new Thickness(_icons ? 13 : 10, 8, _icons ? 13 : 10, 8);
-        tab.MinHeight = _compact ? 42 : 47;
+        line.Children.Add(Label(name, 12.5, color, selected));
+        var tab = Click(line, name, () => Navigate(route), $"{name}（Ctrl+{TabNumber(route)}）");
+        tab.Padding = new Thickness(Ui.Space(12, 19), 8, Ui.Space(12, 19), 8);
+        tab.MinHeight = _compact ? Ui.Space(40, 46) : Ui.Space(44, 52);
         AutomationProperties.SetAutomationId(tab, "tab-" + route);
         AutomationProperties.SetItemStatus(tab, selected ? "已选" : "");
         var marker = new Border { Child = tab, BorderThickness = new Thickness(0, 0, 0, 2),
@@ -250,25 +238,21 @@ public sealed partial class DeskShell
         return Spaced(marker, 0, 0, _icons ? 7 : 4);
     }
 
-    private void RefreshMemoryCount()
-    {
-        // 数量始终统计当前游戏中生效的记忆，不受列表筛选或阅读器影响。
-        // 数据更新时原地刷新计数，保留页签焦点。
-        int active = _views?.Project.Records.Count(row => MemoryStatus.For(row) == MemoryStatus.Active) ?? 0;
-        _memoryCount.Text = active.ToString();
-        string hint = $"{active} 条生效中，查看项目和岗位记忆、修订历史与交接摘要";
-        _memoryTab.ToolTip = hint;
-        AutomationProperties.SetHelpText(_memoryTab, hint);
-    }
+    private static int TabNumber(string route) => Array.FindIndex(DeskRoutes.Primary, t => t.Route == route) + 1;
+
+    private static (string Route, string Name, string Icon)[] MoreRoutes() =>
+        [.. DeskRoutes.Primary.Where(t => t.Route is "team" or "memory"), .. DeskRoutes.Secondary];
 
     private void ToggleMore()
     {
         if (_moreLayer.Visibility == Visibility.Visible) { CloseMore(); return; }
         var list = new StackPanel();
-        foreach (var (route, name, icon) in DeskRoutes.Secondary)
+        foreach (var (route, name, icon) in MoreRoutes())
         {
             if (route == "maintenance-tasks") list.Children.Add(Spaced(Rule(), 5, 6, 5, 6));
-            var item = ToolLink(route, name, icon);
+            if (route == "iterations") list.Children.Add(Spaced(Rule(), 5, 6, 5, 6));
+            int active = route == "memory" ? _views?.Project.Records.Count(row => MemoryStatus.For(row) == MemoryStatus.Active) ?? 0 : 0;
+            var item = ToolLink(route, active > 0 ? $"{name}   {active}" : name, icon);
             item.Padding = new Thickness(12, 9, 12, 9);
             if (route == PageName) item.Background = Brush(Selected);
             list.Children.Add(item);

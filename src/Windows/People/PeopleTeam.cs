@@ -103,7 +103,7 @@ internal sealed partial class PeopleView
         Put(tools, search, 1);
         var head = new StackPanel();
         head.Children.Add(tools);
-        head.Children.Add(Gap(count, 4, 12, 4, 12));
+        head.Children.Add(Gap(count, 4, Ui.Space(10, 16), 4, Ui.Space(10, 16)));
         head.Children.Add(Rule());
         redraw = Draw;
         Draw();
@@ -150,35 +150,38 @@ internal sealed partial class PeopleView
 
     private Button TeamRow(Profile person, string tab, string[] terms)
     {
-        var row = Columns(Ui.Size(13) * 9.3, Ui.Size(12) * 6.2, -1, 18);
+        var row = Columns(Ui.Size(13) * 9.3 + Ui.Space(0, 12), Ui.Size(12) * 6.2 + Ui.Space(0, 10), -1, 18);
         var identity = Columns(0, -1);
-        identity.VerticalAlignment = VerticalAlignment.Center;
+        identity.VerticalAlignment = VerticalAlignment.Top;
         Put(identity, Gap(Mark(person.Role, 32), r: 11));
         var name = new StackPanel();
-        name.Children.Add(Label(person.Title, 14, Ink, true));
+        name.Children.Add(Prose(person.Title, 14, Ink, 2, true));
         if (!Flag(person.Role, "configured")) name.Children.Add(Gap(Ui.Badge("未配置", "orange"), t: 3));
         Put(identity, name, 1);
         Put(row, identity);
         string activity = person.Finished ? "历史分工" : person.WorkLabel;
-        Put(row, Label(activity, 12, person.Active ? Green : Muted, person.Active), 1);
+        var load = Label(activity, 12, person.Active ? Green : Muted, person.Active);
+        load.VerticalAlignment = VerticalAlignment.Top;
+        Put(row, Gap(load, t: 5), 1);
         var list = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         // 即使成员还有在办任务，也要显示匹配的历史分工。
         var last = person.LastReported;
+        var open = person.Jobs.Where(w => Field(w.Task, "status") is not ("done" or "cancelled"));
         var show = tab == "stale" ? person.Jobs.Where(w => w.Waiting) :
             person.Active ? person.Jobs.Where(w => w.Live) :
-            last != null ? new[] { last } : person.Jobs.Take(1);
+            !person.Finished ? open : last != null ? new[] { last } : person.Jobs.Take(1);
         if (terms.Length > 0 && tab is not ("live" or "stale") && !Match(terms, person.Id + " " + person.Title))
         {
             var matches = person.Jobs.Where(w => Match(terms, string.Join(' ', person.Id, person.Title, w.SearchText)));
             if (matches.Any()) show = matches;
         }
         var shown = show.ToArray();
-        foreach (var job in shown.Take(2))
+        foreach (var job in shown)
         {
             var line = Columns(-1, 0, 0, 0);
             var (state, tone) = TaskState(job.Task);
             if (job.Waiting) (state, tone) = ("等待新回报", "orange");
-            Put(line, Gap(Label(Field(job.Task, "title"), 13.5, job.Live ? Ink : Body, job.Live), r: 10));
+            Put(line, Gap(Prose(Field(job.Task, "title"), 13.5, job.Live ? Ink : Body), r: 14));
             Put(line, ShellView.ListField(state, 5.8, job.Live || tone == "orange" ? Ui.Tone(tone).Fore : Muted), 1);
             var code = ShellView.ListField(job.Id, 5.8);
             var date = ShellView.ListTime(job.Recent);
@@ -189,24 +192,40 @@ internal sealed partial class PeopleView
                 code.Visibility = e.NewSize.Width >= Ui.Size(13) * 32 ? Visibility.Visible : Visibility.Collapsed;
                 date.Visibility = e.NewSize.Width >= Ui.Size(13) * 39 ? Visibility.Visible : Visibility.Collapsed;
             };
-            list.Children.Add(Gap(line, t: list.Children.Count == 0 ? 0 : 7));
+            list.Children.Add(Gap(line, t: list.Children.Count == 0 ? 0 : Ui.Space(7, 14)));
+            foreach (var report in job.Latest)
+            {
+                string text = Field(report, "text");
+                if (text.Length == 0) continue;
+                string phase = job.Live && !job.Stale(report) ? Phase(report) : "";
+                string note = OverviewData.Join(Field(report, "agent"), phase, text);
+                list.Children.Add(Gap(Prose(note, 12.5, Muted), t: Ui.Space(1, 4)));
+            }
+            if (job.Latest.Length == 0)
+            {
+                foreach (var entry in job.Assignments)
+                {
+                    string note = Field(entry, "report");
+                    if (note.Length != 0)
+                        list.Children.Add(Gap(Prose(OverviewData.Join(Field(entry, "agent"), note), 12.5, Muted), t: 4));
+                }
+            }
         }
-        if (shown.Length > 2) list.Children.Add(Gap(Label($"另有 {shown.Length - 2} 项", 12, Green), t: 5));
         if (shown.Length == 0) list.Children.Add(Label("查看岗位说明与交接", 12, Muted));
         Put(row, Gap(list, r: 12), 2);
         Put(row, Ui.Icon("next", 14, Muted), 3);
         var link = Click(row, "role-" + person.Id, "查看" + person.Title + "的分工与进展",
             () => _ctx.Go("role/" + person.Id));
-        link.Padding = new Thickness(10, 11, 12, 11);
+        link.Padding = new Thickness(10, Ui.Space(10, 18), 12, Ui.Space(10, 18));
         link.ToolTip = OverviewData.Join(person.Title, person.Id, person.WorkLabel) +
-            string.Concat(shown.Take(2).Select(job => "\n" + OverviewData.Join(job.Id, Field(job.Task, "title"),
+            string.Concat(shown.Select(job => "\n" + OverviewData.Join(job.Id, Field(job.Task, "title"),
                 string.Join("、", job.Assignments.Select(p => Field(p, "part")).Distinct()),
                 TaskState(job.Task).Label, job.Latest.Length == 0 ? "暂无岗位回报" : Stamp(Time(job.Latest[0])))));
         AutomationProperties.SetItemStatus(link, person.WorkLabel);
-        var first = shown.FirstOrDefault();
-        if (first != null)
-            AutomationProperties.SetHelpText(link, OverviewData.Join(first.Id, Field(first.Task, "title"),
-                TaskState(first.Task).Label, first.Latest.FirstOrDefault() is { } r ? Field(r, "text") : ""));
+        if (shown.Length != 0)
+            AutomationProperties.SetHelpText(link, string.Join("\n", shown.Select(job =>
+                OverviewData.Join(job.Id, Field(job.Task, "title"), TaskState(job.Task).Label,
+                    string.Join("、", job.Latest.Select(r => Field(r, "text")))))));
         return link;
     }
 }

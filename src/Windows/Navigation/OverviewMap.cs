@@ -24,7 +24,7 @@ internal sealed partial class OverviewMap : Grid
     private readonly Canvas _rounds = new();
     private readonly Dictionary<int, Button> _visible = new();
     private readonly Button _hub;
-    private static readonly string[] BranchKeys = ["tasks", "discussions", "results", "team"];
+    private static readonly string[] BranchKeys = ["tasks", "discussions", "art", "results", "team"];
     private readonly Button[] _branches;
     private string _branch = "";
     private readonly Border _marker;
@@ -32,7 +32,7 @@ internal sealed partial class OverviewMap : Grid
     private readonly TextBlock _page = Label("", 12.5, Secondary);
     private readonly Border _pager;
     private OverviewScope _selected;
-    private int _resultCount;
+    private int _resultCount, _artCount;
     private int _start, _capacity;
     private int Target => Math.Max(0, Array.IndexOf(_data.Rounds, _selected == _data.All
         ? _data.Current ?? _data.Rounds.LastOrDefault() : _selected));
@@ -44,6 +44,7 @@ internal sealed partial class OverviewMap : Grid
         _memory = memory;
         _selected = selected;
         _resultCount = Results(selected).Length;
+        _artCount = StudioProof.Unique(StudioProof.Gallery(selected)).Length;
         _choose = choose;
         Background = Brush("#F7FAF9");
         AutomationProperties.SetAutomationId(this, "overview.map");
@@ -121,7 +122,7 @@ internal sealed partial class OverviewMap : Grid
     private void ArrangeMap(Size size)
     {
         if (size.Width <= 0 || size.Height <= 0) return;
-        double w = _scene.Width = Math.Max(445, size.Width);
+        double w = _scene.Width = Math.Max(514, size.Width);
         double h = _scene.Height = Math.Max(345, size.Height);
         _fit = Math.Min(size.Width / w, size.Height / h);
         double available = Math.Min(1650, w - Math.Clamp(w * .065, 42, 126));
@@ -154,8 +155,8 @@ internal sealed partial class OverviewMap : Grid
         double available = Math.Min(1650, w - Math.Clamp(w * .065, 42, 126));
         double gap = Math.Clamp(w * .044, 34, 78);
         double width = Math.Min(248, (available + gap) / Math.Max(1, _capacity) - gap);
-        double branchGap = w < 690 ? 14 : Math.Clamp(w * .045, 19, 85);
-        double branchWidth = Math.Min(260, (available + branchGap) / 4 - branchGap);
+        double branchGap = Math.Clamp(w * .025, 10, 50);
+        double branchWidth = Math.Min(260, (available + branchGap) / _branches.Length - branchGap);
         double roundHeight = _capacity == 0 ? 0 : compact ? 74 : Math.Clamp(h * .15, 90, 111);
         double hubHeight = compact ? 84 : Math.Clamp(h * .185, 106, 134);
         double branchHeight = compact ? 66 : Math.Clamp(h * .14, 82, 108);
@@ -207,7 +208,7 @@ internal sealed partial class OverviewMap : Grid
         var ends = new List<double>();
         for (int i = 0; i < _branches.Length; i++)
         {
-            double x = mid + (i - 1.5) * (branchWidth + branchGap);
+            double x = mid + (i - (_branches.Length - 1) / 2d) * (branchWidth + branchGap);
             Place(_branches[i], x, bottom, branchWidth, branchHeight);
             ends.Add(x);
         }
@@ -225,13 +226,18 @@ internal sealed partial class OverviewMap : Grid
         int talks = _selected.Records.Count(r => ShellIndex.Field(r, "kind") is "discussion" or "decision");
         ProjectGraphCards.Branch(_branches[0], _selected, "任务", "tasks", "blue", _selected.Jobs.Length, "项", small, _branch == "tasks");
         ProjectGraphCards.Branch(_branches[1], _selected, "讨论", "discussion", "violet", talks, "条（含决定）", small, _branch == "discussions");
-        ProjectGraphCards.Branch(_branches[2], _selected, "成果", "image", "green", _resultCount, "组", small, _branch == "results");
-        ProjectGraphCards.Branch(_branches[3], _selected, "团队", "team", "orange", _data.Members(_selected).Length, "个岗位", small, _branch == "team");
+        ProjectGraphCards.Branch(_branches[2], _selected, "美术", "image", "green", _artCount, "份原画、过程稿与模型", small, false);
+        ProjectGraphCards.Branch(_branches[3], _selected, "成果", "check", "green", _resultCount, "组", small, _branch == "results");
+        ProjectGraphCards.Branch(_branches[4], _selected, "团队", "team", "orange", _data.Members(_selected).Length, "个岗位", small, _branch == "team");
     }
 
     internal void Select(OverviewScope scope)
     {
-        if (scope != _selected) _resultCount = Results(scope).Length;
+        if (scope != _selected)
+        {
+            _resultCount = Results(scope).Length;
+            _artCount = StudioProof.Unique(StudioProof.Gallery(scope)).Length;
+        }
         _selected = scope;
         if (_window.ActualWidth <= 0 || _window.ActualHeight <= 0) return;
         if (Target < _start || Target >= _start + _capacity || scope == _data.All)

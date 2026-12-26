@@ -78,7 +78,7 @@ class CoreTests(unittest.TestCase):
                                                        "engine", "pipeline", "qa", "release", "model", "techart")})
         skills = self.a / ".agents/skills"
         self.assertEqual({p.name for p in skills.glob("art-*")},
-                         {"art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review"})
+                         {"art-pipeline", "art-direction", "art-concept", "art-tripo", "art-blender", "art-review"})
         for folder in skills.iterdir():
             for name in ("SKILL.md", "agents/openai.yaml"):
                 self.assertGreater((folder / name).stat().st_size, 0)

@@ -355,6 +355,78 @@ class ArtFlowTests(unittest.TestCase):
         self.update("resume", "brief")
         self.assertEqual(self.show()["rev"], 4)
 
+    def test_character_direction_and_reset(self):
+        flow = self.init(preset="character")
+        self.assertTrue(flow["directionGate"])
+        self.assertEqual(len(flow["stages"]), 16)
+        self.update("authorize", "--budget", 50, reject="选定画风")
+        self.update("assign", "studies", "--role", "game_art", reject="不同岗位")
+        self.update("assign", "critique", "--role", "game_visual", reject="不同岗位")
+        self.update("assign", "direction", "--role", "game_art", reject="制作人")
+        self.update("start", "brief")
+        self.done("brief")
+        self.update("start", "studies")
+        self.done("studies", reject="两张")
+        second = "Proof/候选乙.png"
+        (self.root / second).write_bytes(IMAGE)
+        self.done("studies", "--evidence", second, reject="内容不同")
+        (self.root / second).write_bytes(b"wrong")
+        self.done("studies", "--evidence", second, reject="图像格式")
+        (self.root / second).write_bytes(IMAGE + b"B")
+        self.done("studies", "--evidence", second, "--established", reject="一张")
+        options = self.done("studies", "--evidence", second)
+        self.assertEqual(len(options["stages"][1]["evidence"]), 2)
+        self.update("start", "direction", reject="上游")
+        self.update("start", "critique")
+        self.done("critique", reject="复核报告")
+        report = "Proof/反馈.md"
+        (self.root / report).write_text("  ", encoding="utf-8")
+        self.update("done", "critique", "--evidence", report, reject="不能为空")
+        (self.root / report).write_text("乙的重心更低，手势在卡面仍能读出", encoding="utf-8")
+        self.update("done", "critique", "--evidence", report)
+        self.update("start", "direction")
+        self.update("start", "concept", reject="上游")
+        self.done("direction", reject="明确选定")
+        self.done("direction", "--confirmed", "--evidence", second, reject="一张原图")
+        self.update("done", "direction", "--evidence", report, "--confirmed", reject="本轮试稿")
+        self.done("direction", "--confirmed")
+        self.assertEqual(self.show()["authorization"], "")
+        (self.root / second).write_bytes(IMAGE + b"C")
+        self.update("authorize", "--budget", 10, reject="内容已改变")
+        (self.root / second).write_bytes(IMAGE + b"B")
+        self.update("authorize", "--budget", 10)
+        self.update("start", "concept")
+        reset = self.update("rework", "studies", "--reviewer", "game_art")
+        self.assertEqual((reset["authorization"], reset["budget"]), ("", 0))
+        self.assertTrue(all(s["status"] == "queued" and not s["evidence"] for s in reset["stages"][1:]))
+        self.update("authorize", "--budget", 10, reject="选定画风")
+        self.update("start", "studies")
+        self.done("studies", "--established", note="模拟用户指定已有基准")
+        self.update("start", "critique")
+        self.update("done", "critique", "--evidence", report)
+        self.update("start", "direction")
+        self.update("done", "direction", "--evidence", second, "--confirmed", reject="本轮试稿")
+        self.done("direction", "--confirmed")
+        self.assertEqual(self.show()["stages"][3]["status"], "done")
+
+    def test_illustration_and_custom_direction(self):
+        flow = self.init(preset="illustration")
+        self.assertEqual([s["id"] for s in flow["stages"]],
+                         "brief studies critique direction concept review final feedback".split())
+        self.update("authorize", "--budget", 0, reject="选定画风")
+        self.task = "AL-002"
+        self.new()
+        path = "自定义.json"
+        (self.root / path).write_text('[{"id":"shot","title":"Test","role":"game_visual"}]')
+        custom = json.loads(self.call(ART, "init", self.task, "--stages", path, "--with-direction"))
+        self.assertEqual([s["id"] for s in custom["stages"]], "brief studies critique direction shot".split())
+
+    def test_old_custom_direction_does_not_acquire_new_rules(self):
+        flow = self.init([dict(id="direction", title="历史自定义步骤", role="game_visual")])
+        self.assertNotIn("directionGate", flow)
+        self.update("start", "direction")
+        self.done("direction")
+
     def test_custom_role_prefix_and_engine_suffix(self):
         with patch.dict(sys.modules), patch.object(sys, "path", [str(APP / "Production/Desk"), *sys.path]):
             from service.artflow import preset

@@ -125,8 +125,30 @@ internal sealed class OverviewData
 
     // 总览图和成果页都先按提交成果的任务分组，
     // 再单独收集关联任务不在当前范围内的变更。
-    internal static OverviewResult[] Results(OverviewScope scope) =>
-        Entries(scope).OrderByDescending(e => e.At).ToArray();
+    internal static OverviewResult[] Results(OverviewScope scope)
+    {
+        var entries = Entries(scope).ToArray();
+        // 多个任务复用同一画风时，只合并单独展示这张基准的卡片。独立送审和变更记录仍各自保留。
+        var sources = entries.Where(e => e.Job != null && e.Changes.Length == 0 &&
+            e.Files is [{ Ready: true, Image: true, Source: "画风基准" }] &&
+            First(e.Job.Row, "changes", "verdict") == "" && Strings(e.Job.Row, "evidence").Length == 0).ToArray();
+        if (sources.Length == 0) return entries.OrderByDescending(e => e.At).ToArray();
+        var primary = entries.Except(sources).ToList();
+        foreach (var group in sources.GroupBy(e => e.Files[0].Digest))
+        {
+            int index = primary.FindIndex(e => e.Files.Any(f => f.Selected && f.Image && f.Digest == group.Key));
+            if (index < 0)
+            {
+                index = primary.Count;
+                primary.Add(group.OrderByDescending(e => e.Files[0].Path.StartsWith("Art/", StringComparison.OrdinalIgnoreCase))
+                    .ThenByDescending(e => e.At).First());
+            }
+            var owner = primary[index];
+            primary[index] = owner with { AlsoUsedBy = owner.AlsoUsedBy.Concat(
+                group.Where(e => e.Job != owner.Job).Select(e => e.Job!)).ToArray() };
+        }
+        return primary.OrderByDescending(e => e.At).ToArray();
+    }
 
     private static IEnumerable<OverviewResult> Entries(OverviewScope scope)
     {
@@ -136,7 +158,8 @@ internal sealed class OverviewData
         var shown = new HashSet<JsonObject>();
         foreach (var job in scope.Jobs)
         {
-            var files = StudioProof.For(job);
+            var files = job.Proofs.Where(file => file.Result)
+                .DistinctBy(f => f.Selected ? f.ContentKey : f.Path, StringComparer.OrdinalIgnoreCase).ToArray();
             var linked = byTask[job.Id].ToArray();
             if (linked.Length == 0 && files.Length == 0 && First(job.Row, "changes", "verdict") == "") continue;
             shown.UnionWith(linked);
@@ -154,11 +177,13 @@ internal sealed class OverviewData
         {
             "tasks" => "shell.tasks.",
             "tasks/waiting" => "shell.waiting.",
+            "activity" => "shell.activity.",
             "team" => "people.team.",
             _ => "library." + route + "."
         };
         foreach (var key in ctx.Memory.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
             ctx.Memory.Remove(key);
+        if (route == "activity") ctx.Memory[prefix + "group"] = "all";
         if (scope.Length > 0)
             ctx.Memory[prefix + (route == "tasks" ? "round" : "iteration")] = scope;
         ctx.Go(route);
@@ -174,7 +199,8 @@ internal sealed class OverviewData
 
 internal sealed record OverviewResult(ShellJob? Job, JsonObject[] Changes, StudioProof[] Files)
 {
-    internal DateTimeOffset At => Job?.At ?? Time(Changes[0], "updatedAt");
+    internal ShellJob[] AlsoUsedBy { get; init; } = [];
+    internal DateTimeOffset At => Files.Select(f => f.At).Append(Job?.At ?? Time(Changes[0], "updatedAt")).Max();
     internal bool Match(string[] words)
     {
         if (words.Length == 0) return true;
@@ -182,26 +208,21 @@ internal sealed record OverviewResult(ShellJob? Job, JsonObject[] Changes, Studi
             Field(r, "body"), Field(r, "before"), Field(r, "outcome")));
         return Matches(Join(Job?.Id ?? "", Job?.Title ?? "", Job?.Summary ?? "", Job?.Owner ?? "",
             Job == null ? "" : Field(Job.Row, "verdict"), string.Join(" ", changeText),
-            string.Join(" ", Files.Select(f => Join(f.Path, f.Label)))), words);
+            string.Join(" ", AlsoUsedBy.Select(job => Join(job.Id, job.Title))),
+            string.Join(" ", Files.Select(f => Join(f.Path, f.Label, f.Source, f.Model ? "模型" : "")))), words);
     }
 }
 
 // 此处不解析本地路径，也不请求文件内容。查看原件时，
 // 复用任务阅读器的清单校验、MIME 处理和 Esc 按键逻辑。
-internal sealed record StudioProof(ShellJob Job, int Index, string Path, string Digest, string Status)
+internal sealed partial record StudioProof(ShellJob Job, int Index, string Path, string Digest, string Status,
+    string Source, bool Result, DateTimeOffset At)
 {
     internal string Name => Path[(Path.LastIndexOf('/') + 1)..];
-    internal bool Ready => Status == "ok" && Digest.Length > 0 && Path.Length > 0;
-    internal bool Image => System.IO.Path.GetExtension(Path).ToLowerInvariant() is ".jpg" or ".png" or ".webp" or ".jpeg";
-    internal string Label => Ready ? "预览原件" : Status == "changed" ? "内容已变" : "未能预览";
-
-    internal static StudioProof[] For(ShellJob job)
-    {
-        var digests = OverviewData.Strings(job.Row, "sha256");
-        var states = OverviewData.Strings(job.Row, "evidenceStatus");
-        return OverviewData.Strings(job.Row, "evidence").Select((path, i) => new StudioProof(job, i, path,
-            digests.ElementAtOrDefault(i) ?? "", states.ElementAtOrDefault(i) ?? "")).ToArray();
-    }
+    internal bool Ready => Index >= 0 && Status == "ok" && Digest.Length > 0 && Path.Length > 0 && !Model;
+    internal bool Image => IsImage(Path);
+    internal string Label => Ready ? "预览原件" : Status == "changed" ? "内容已变" :
+        Model && Status is "ok" or "info" ? "模型文件" : "未能预览";
 
     internal void Open(DeskContext ctx)
     {

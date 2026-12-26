@@ -54,11 +54,12 @@ internal sealed class StudioResults : Grid
         _limit = int.TryParse(ctx.Memory.GetValueOrDefault(LimitKey), out int limit) ? limit : PageSize;
         var main = RowsOf(0, 0, -1);
         main.MaxWidth = 1250;
-        main.Margin = new Thickness(22, 16, 22, 0);
+        main.Margin = new Thickness(Ui.Space(20, 32), Ui.Space(16, 28), Ui.Space(20, 32), 0);
         Children.Add(main);
         var tools = Columns(-1, -1.4, 0);
         var scopes = _project.Rounds.Reverse().Prepend(_project.All).ToArray();
         var choice = new ComboBox { MinHeight = 37, VerticalAlignment = VerticalAlignment.Center };
+        Ui.BindSize(choice, 12.5);
         AutomationProperties.SetName(choice, "成果范围");
         AutomationProperties.SetAutomationId(choice, "results.scope");
         foreach (var scope in scopes)
@@ -86,12 +87,15 @@ internal sealed class StudioResults : Grid
         Put(tools, search, 1);
         Put(tools, Spaced(More("改动记录", "results.changes", () => OpenList(ctx, "changes", _scope.Id)), 10), 2);
         Put(main, tools);
-        Put(main, Spaced(_summary, 2, 10, 2, 12), row: 1);
+        var summary = Columns(-1, 0);
+        Put(summary, _summary);
+        Put(summary, More("美术图集", "results.art", () => ArtGallery.Show(ctx, _scope.Id)), 1);
+        Put(main, Spaced(summary, 2, Ui.Space(7, 11), 2, Ui.Space(8, 12)), row: 1);
         _scroll = Scroll(_list, "results.list");
         _thumbnails = new(ctx.Session, _scroll);
         _gallery.SizeChanged += (_, e) =>
         {
-            int columns = e.NewSize.Width >= 2 * (250 + Ui.Size(14) * 15) ? 2 : 1;
+            int columns = e.NewSize.Width >= 2 * (Ui.Space(250, 276) + Ui.Size(14) * 15) ? 2 : 1;
             if (columns == _columns) return;
             _columns = columns;
             LayoutCards();
@@ -118,8 +122,10 @@ internal sealed class StudioResults : Grid
         var items = _results.Where(e => e.Match(terms)).ToArray();
         var proofs = items.SelectMany(e => e.Files).ToArray();
         int ready = proofs.Count(f => f.Ready);
+        int models = proofs.Count(f => f.Model && f.Status is "ok" or "info");
+        int missing = proofs.Length - ready - models;
         _summary.Text = Join($"{items.Length} 组成果", $"{ready} 份原件可预览",
-            ready == proofs.Length ? "" : $"{proofs.Length - ready} 份未能预览");
+            models > 0 ? $"{models} 份模型" : "", missing > 0 ? $"{missing} 份未能预览" : "");
         _summary.ToolTip = _summary.Text;
         _thumbnails.Reset();
         _open = null;
@@ -164,6 +170,7 @@ internal sealed class StudioResults : Grid
     private void LayoutCards()
     {
         _gallery.RowDefinitions.Clear();
+        double gap = Ui.Space(6, 11);
         int row = 0;
         for (int i = 0; i < _cards.Count; i++)
         {
@@ -173,7 +180,7 @@ internal sealed class StudioResults : Grid
             SetRow(card, row);
             SetColumn(card, col);
             SetColumnSpan(card, _columns == 1 ? 2 : 1);
-            card.Margin = new Thickness(col == 1 ? 7 : 0, 0, col == 0 && _columns > 1 ? 7 : 0, 13);
+            card.Margin = new Thickness(col == 1 ? gap : 0, 0, col == 0 && _columns > 1 ? gap : 0, gap * 2);
             if (col != _columns - 1 && i < _cards.Count - 1) continue;
             row++;
             if (_open == null || _open != card && (col == 0 || _open != _cards[i - 1])) continue;
@@ -200,7 +207,7 @@ internal sealed class StudioResults : Grid
             _ctx.Memory[ExpandedKey] = card.Key;
             card.SetExpanded(true);
             _details.Child = Details(card.Item);
-            _details.Margin = new Thickness(0, -5, 0, 13);
+            _details.Margin = new Thickness(0, -5, 0, Ui.Space(12, 22));
             _gallery.Children.Insert(_gallery.Children.IndexOf(card) + 1, _details);
         }
         LayoutCards();
@@ -216,15 +223,19 @@ internal sealed class StudioResults : Grid
     private Border Details(OverviewResult item)
     {
         var body = new StackPanel();
+        double gap = Ui.Space(4, 12);
         if (item.Job is { } job)
         {
             body.Children.Add(Spaced(Prose(job.Title, 14, Ink), 8, 0, 8, 2));
-            body.Children.Add(Spaced(Prose(Join(job.Id, job.ListLabel, job.Owner, Full(job.At)), 12, Muted), 8, 0, 8, 6));
+            body.Children.Add(Spaced(Prose(Join(job.Id, job.ListLabel, job.Owner, Full(item.At)), 12, Muted), 8, 0, 8, gap));
             var actual = Field(job.Row, "changes");
             var verdict = Field(job.Row, "verdict");
-            if (actual.Length > 0) body.Children.Add(Spaced(Prose(actual, 13, Ink), 8, 1, 8, 4));
+            if (actual.Length > 0) body.Children.Add(Spaced(Prose(actual, 13, Ink), 8, 1, 8, gap));
             if (verdict.Length > 0 && verdict != actual)
                 body.Children.Add(Spaced(Prose("复核  ·  " + verdict), 8, 1, 8, 5));
+            foreach (var related in item.AlsoUsedBy)
+                body.Children.Add(More(Join("沿用", related.Id, related.Title), "results.reuse." + related.Id,
+                    () => _ctx.Go("task/" + related.Id)));
         }
         else
         {
@@ -235,9 +246,9 @@ internal sealed class StudioResults : Grid
             var before = Field(change, "before");
             var after = First(change, "after", "body");
             var outcome = Field(change, "outcome");
-            if (before != "") body.Children.Add(Spaced(Prose("改前  ·  " + before), 8, 0, 8, 4));
-            if (after != "") body.Children.Add(Spaced(Prose(after, 13, Ink), 8, 0, 8, 4));
-            if (outcome != "" && outcome != after) body.Children.Add(Spaced(Prose(outcome), 8, 0, 8, 4));
+            if (before != "") body.Children.Add(Spaced(Prose("改前  ·  " + before), 8, 0, 8, gap));
+            if (after != "") body.Children.Add(Spaced(Prose(after, 13, Ink), 8, 0, 8, gap));
+            if (outcome != "" && outcome != after) body.Children.Add(Spaced(Prose(outcome), 8, 0, 8, gap));
         }
         if (item.Job != null && item.Changes.Length > 0)
         {
@@ -247,15 +258,15 @@ internal sealed class StudioResults : Grid
         if (item.Files.Length > 0)
         {
             body.Children.Add(Spaced(Rule(), 8, 5, 8, 7));
-            foreach (var file in item.Files)
+            foreach (var file in item.Files.OrderByDescending(f => f.Selected).ThenByDescending(f => f.Model))
             {
                 var proof = Proof(_ctx, file);
                 // 首个文件的快捷入口始终存在，固定的自动化 ID 留给该入口。
                 if (file == _open?.FirstFile)
                     AutomationProperties.SetAutomationId(proof, $"results.file.{file.Job.Id}.{file.Index}");
-                body.Children.Add(Spaced(proof, 6, 2, 6, 2));
+                body.Children.Add(Spaced(proof, 6, gap / 2, 6, gap / 2));
             }
         }
-        return Ui.Panel(body, 13);
+        return Ui.Panel(body, Ui.Space(12, 20));
     }
 }

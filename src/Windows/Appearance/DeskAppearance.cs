@@ -11,13 +11,33 @@ namespace GameProducerWorkbench;
 internal sealed record DeskAppearance(
     [property: JsonPropertyName("theme")] string Theme,
     [property: JsonPropertyName("font")] string Font,
-    [property: JsonPropertyName("size")] int Size)
+    [property: JsonPropertyName("size")] int Size,
+    [property: JsonPropertyName("density")] string Density = "relaxed")
 {
+    internal static readonly (string Key, string Name)[] Densities =
+        [("relaxed", "宽松"), ("standard", "标准"), ("compact", "紧凑")];
+
+    internal double Space(double compact, double relaxed) => Density switch
+    {
+        "compact" => compact,
+        "standard" => Math.Round((compact + relaxed) / 2),
+        _ => relaxed
+    };
     internal static readonly (string Key, string Name)[] Themes =
         [("pine", "雾松绿"), ("sand", "暖纸色"), ("slate", "夜青灰"), ("classic", "经典浅绿")];
 
     internal static readonly (int Size, string Name)[] Sizes =
-        [(13, "紧凑  ·  13"), (15, "标准  ·  15"), (17, "大号  ·  17")];
+        [(13, "13"), (14, "14"), (15, "15  ·  标准"), (16, "16"), (17, "17")];
+
+    // 正文按所选字号排版。导航、时间戳、标签及标题各自分级，避免工具文字与正文抢占同样的空间。
+    internal double Scale(double baseline) => baseline switch
+    {
+        <= 12 => Math.Max(11, Math.Round(baseline + (Size - 13) * .5)),
+        <= 12.5 => Math.Round(12.5 + (Size - 13) * .6, MidpointRounding.AwayFromZero),
+        <= 13.5 => Size,
+        <= 14 => Math.Max(14, Size),
+        _ => Math.Max(Size, Math.Round(baseline + (Size - 13) * .5))
+    };
 
     internal static readonly (string Key, string Name)[] Typefaces = AvailableFonts();
     internal static readonly DeskAppearance Default = new("pine", Typefaces[0].Key, 15);
@@ -84,7 +104,8 @@ internal sealed record DeskAppearance(
             return new DeskAppearance(
                 Themes.Any(item => item.Key == choice.Theme) ? choice.Theme : Default.Theme,
                 Typefaces.Any(item => item.Key == choice.Font) ? choice.Font : Default.Font,
-                Sizes.Any(item => item.Size == choice.Size) ? choice.Size : Default.Size);
+                Sizes.Any(item => item.Size == choice.Size) ? choice.Size : Default.Size,
+                Densities.Any(item => item.Key == choice.Density) ? choice.Density : Default.Density);
         }
         catch (Exception ex) when (PreferenceError(ex)) { return Default; }
     }

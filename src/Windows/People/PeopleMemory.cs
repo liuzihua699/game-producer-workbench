@@ -101,7 +101,7 @@ internal sealed partial class PeopleView
 
         var head = new StackPanel();
         head.Children.Add(bar);
-        head.Children.Add(Gap(count, 4, 12, 4, 12));
+        head.Children.Add(Gap(count, 4, Ui.Space(10, 16), 4, Ui.Space(10, 16)));
         head.Children.Add(Rule());
         redraw = Draw;
         Draw();
@@ -172,13 +172,16 @@ internal sealed partial class PeopleView
         var marker = new Border { Width = 16, Child = pinned ? Ui.Icon("pin", 15, Green) : null };
         var facts = Horizontal();
         if (status.RowLabel != "") facts.Children.Add(Gap(Ui.Badge(status.RowLabel, status.Tone), r: 14));
-        facts.Children.Add(ShellView.ListField(owner, 7, Body));
-        facts.Children.Add(ShellView.ListField(area, 5.4));
+        var person = ShellView.ListField(owner, 7, Body);
+        var scope = ShellView.ListField(area, 5.4);
+        person.MaxWidth = scope.MaxWidth = Ui.Size(12) * 8;
+        facts.Children.Add(Gap(person, r: Ui.Space(4, 12)));
+        facts.Children.Add(Gap(scope, r: Ui.Space(4, 12)));
         facts.Children.Add(ShellView.ListField(id, 6.2));
         facts.Children.Add(Ui.Icon("next", 14, Muted));
         var row = ShellView.ListRow(title, marker, facts, pinned);
         var button = Click(row, "record-" + id, $"查看 {id} {title} 的详情和修订", () => _ctx.Go("record/" + id));
-        button.Padding = new Thickness(10, 10, 12, 10);
+        button.Padding = new Thickness(10, Ui.Space(9, 17), 12, Ui.Space(9, 17));
         button.ToolTip = title + "\n" + OverviewData.Join(owner, area, id, status.Label, pinned ? "置顶" : "");
         AutomationProperties.SetItemStatus(button, status.Label);
         AutomationProperties.SetHelpText(button, OverviewData.Join(owner, area, pinned ? "置顶" : ""));
@@ -207,9 +210,9 @@ internal sealed partial class PeopleView
         var note = (Flag(record, "maintenance") ? "维护  ·  " : "") + id + "  ·  " + kind;
         if (archive) note += "  ·  已归档";
         if (Field(record, "area") != "") note += "  ·  " + Field(record, "area");
-        content.Children.Add(Gap(Prose(note, 12, Muted), t: 5));
+        content.Children.Add(Gap(Prose(note, 12, Muted), t: Ui.Space(4, 9)));
         var button = Click(content, "record-" + id, $"查看 {id} {title} 的详情和修订", () => _ctx.Go("record/" + id));
-        button.Padding = new Thickness(10, 15, 12, 15);
+        button.Padding = new Thickness(10, Ui.Space(12, 19), 12, Ui.Space(12, 19));
         return button;
     }
 }

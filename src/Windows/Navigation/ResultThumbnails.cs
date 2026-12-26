@@ -116,7 +116,7 @@ internal sealed class ResultThumbnails
         }
     }
 
-    private static BitmapSource? Decode(ProofData data, string digest)
+    internal static BitmapSource? Decode(ProofData data, string digest, int width = 324, int height = 232)
     {
         // 还要复核此卡片的文件摘要。新版清单中的序号即使在宿主端有效，
         // 也可能已经指向另一份原件。
@@ -129,7 +129,7 @@ internal sealed class ResultThumbnails
             BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None).Frames[0];
         int w = header.PixelWidth, h = header.PixelHeight;
         if (w <= 0 || h <= 0 || w > 16384 || h > 16384 || (long)w * h > 32000000) return null;
-        double scale = Math.Min(1, Math.Min(324.0 / w, 232.0 / h));
+        double scale = Math.Min(1, Math.Min((double)width / w, (double)height / h));
         stream.Position = 0;
         var image = new BitmapImage();
         image.BeginInit();

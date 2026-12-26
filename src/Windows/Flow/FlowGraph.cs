@@ -108,6 +108,7 @@ internal sealed partial class FlowView
             AutomationProperties.SetAutomationId(jumpToFirst, "flow-first");
             Dock(head, jumpToFirst, System.Windows.Controls.Dock.Right);
         }
+        TaskGallery(head, "task-compare");
         var counts = Label($"{steps.Length} 步   ·   {nodes.Count - steps.Length} 组资料", 12, Muted);
         counts.Margin = new Thickness(14, 0, 0, 0);
         head.Children.Add(counts);

@@ -41,8 +41,9 @@ def parse(argv):
         if action == "init":
             op.add_argument("--title", help="流程标题，省略时沿用任务标题")
             spec = op.add_mutually_exclusive_group(required=True)
-            spec.add_argument("--preset", choices=("prop", "character"), help="道具或人物预设")
+            spec.add_argument("--preset", choices=("prop", "character", "illustration"), help="道具、三维角色或二维原画")
             spec.add_argument("--stages", help="项目内 UTF-8 JSON 工序数组相对路径")
+            op.add_argument("--with-direction", action="store_true", help="给自定义工序或道具加入试稿、审美复核和选稿")
             continue
         if action in ("start", "block", "resume", "skip", "done", "rework", "assign"):
             op.add_argument("stage", help="工序编号")
@@ -52,7 +53,8 @@ def parse(argv):
             op.add_argument("--role", required=True, help="本项目岗位编号")
         elif action == "done":
             op.add_argument("--evidence", required=True, action="append", help="受信目录内的相对路径，可重复")
-            op.add_argument("--confirmed", action="store_true", help="仅 feedback，确认用户已明确同意定稿")
+            op.add_argument("--confirmed", action="store_true", help="仅 direction 或 feedback，用户已明确选定画风或同意定稿")
+            op.add_argument("--established", action="store_true", help="仅 studies，沿用用户已确认的单张基准图，在说明中注明依据")
         elif action == "rework":
             op.add_argument("--reviewer", required=True, help="不同于该工序主责的复核岗位编号")
         elif action == "authorize":

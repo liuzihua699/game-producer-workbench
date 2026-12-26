@@ -86,7 +86,7 @@ internal sealed partial class LibraryView
                 "links" => Connections(edges, jobs),
                 _ => Contents(row)
             };
-            body.Child = Scroll(Margin(content, 0, 18, 12, 18), id + "." + tab);
+            body.Child = Scroll(Margin(content, 0, Ui.Space(16, 28), 12, Ui.Space(16, 28)), id + "." + tab);
         }
         Display(Read(key, "body"));
         return Frame(Below(header, body), reading: true);
@@ -103,7 +103,7 @@ internal sealed partial class LibraryView
     }
 
     private static StackPanel Section(string heading, string value) => Margin(
-        Stack(Label(heading, 14, Dark, true), Margin(Paragraph(value, 13.5), t: 8)), b: 19);
+        Stack(Label(heading, 14, Dark, true), Margin(Paragraph(value, 13.5), t: Ui.Space(7, 13))), b: Ui.Space(16, 30));
 
     private FrameworkElement Contents(JsonObject row)
     {
@@ -169,15 +169,15 @@ internal sealed partial class LibraryView
     }
 
     private static DockPanel Fact(string caption, FrameworkElement value) =>
-        Margin(Between(value, new Border { Child = Label(caption, 12.5, Quiet), Width = Math.Ceiling(Ui.Size(12.5) * 5.3) }), t: 7);
+        Margin(Between(value, new Border { Child = Label(caption, 12.5, Quiet), Width = Math.Ceiling(Ui.Size(12.5) * 5.3) }), t: Ui.Space(6, 13));
 
     private static FrameworkElement Compare(string oldLabel, string before, string newLabel, string after)
     {
         static Border Part(string name, string text, bool latest) => new()
         {
             Background = Brush(latest ? "#EFF9F5" : "#F5F7F9"), CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(14, 12, 14, 13),
-            Child = Stack(Label(name, 13, latest ? Green : Body, true), Margin(Paragraph(text), t: 6))
+            Padding = new Thickness(Ui.Space(13, 20)),
+            Child = Stack(Label(name, 13, latest ? Green : Body, true), Margin(Paragraph(text), t: Ui.Space(6, 12)))
         };
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -244,10 +244,10 @@ internal sealed partial class LibraryView
         FrameworkElement heading = Paragraph(title, 13.5, Dark, true);
         if (memory is { RowLabel.Length: > 0 } status)
             heading = Between(heading, right: Margin(Badge(status.Label, status.Tone), 8));
-        var text = Stack(heading, Margin(Paragraph(note, 12, Quiet), t: 3));
+        var text = Stack(heading, Margin(Paragraph(note, 12, Quiet), t: Ui.Space(3, 8)));
         var button = ActionButton(Between(text, Margin(Tile(glyph), r: 11), Margin(Icon("next", 14, Quiet), 8)),
             Join(note, title), () => ctx.Go(route));
-        button.Padding = new Thickness(5, 9, 6, 9);
+        button.Padding = new Thickness(5, Ui.Space(9, 16), 6, Ui.Space(9, 16));
         AutomationProperties.SetAutomationId(button, "library.go." + route);
         if (memory is { } state) AutomationProperties.SetItemStatus(button, state.Label);
         return button;

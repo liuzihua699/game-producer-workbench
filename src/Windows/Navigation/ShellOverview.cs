@@ -27,6 +27,7 @@ internal sealed class ShellOverview : Grid
     private readonly Border _sheet = new() { Background = Brush("#FFFFFF"), BorderBrush = Brush(Line),
         BorderThickness = new Thickness(1, 0, 0, 0), Visibility = Visibility.Collapsed };
     private string _branch = "";
+    private ArtGallery? _art;
 
     internal ShellOverview(ShellIndex data, DeskContext context, ShellJob[] maintenance)
     {
@@ -57,9 +58,11 @@ internal sealed class ShellOverview : Grid
         Resources["desk.try-escape"] = new Func<bool>(TryEscape);
         // 每个项目会话独享一份字典。按当前版本重建所选分支时，
         // 保留主窗口或阅读器中原有的焦点。
-        if (context.Memory.TryGetValue("overview.branch", out var branch)
-            && branch is "tasks" or "discussions" or "results" or "team")
-            ShowBranch(branch, false);
+        if (context.Memory.TryGetValue("overview.branch", out var branch))
+        {
+            if (branch == "art") ShowArt();
+            else if (branch is "tasks" or "discussions" or "results" or "team") ShowBranch(branch, false);
+        }
     }
 
     private void Choose(OverviewScope scope)
@@ -124,7 +127,7 @@ internal sealed class ShellOverview : Grid
         if (_project.Current is { } current)
             tools.Children.Add(Tool("target", "回到当前", "current", () => Choose(current),
                 Join(current.Name, current.State), out currentText));
-        var copy = Tool("copy", "复制进展", "copy", () => _context.Copy(Brief()),
+        var copy = Tool("copy", "复制进展", "copy", () => _context.Copy(Brief(_data, _scope)),
             "复制所选范围的进展", out var copyText, Secondary);
         tools.Children.Add(Spaced(copy, 5));
 
@@ -146,7 +149,12 @@ internal sealed class ShellOverview : Grid
 
     private void Open(string key)
     {
-        if (key == "iteration")
+        if (key == "art")
+        {
+            if (_branch != "") TryEscape();
+            ShowArt();
+        }
+        else if (key == "iteration")
         {
             if (_project.Rounds.Length == 0 || _scope.Milestone) OpenList(_context, "tasks", _scope.Id);
             else if (_scope == _project.All) OpenList(_context, "iterations");
@@ -181,12 +189,26 @@ internal sealed class ShellOverview : Grid
         if (focus) sheet.FocusFirst();
     }
 
+    private void ShowArt()
+    {
+        _branch = _context.Memory["overview.branch"] = "art";
+        _page.Visibility = Visibility.Collapsed;
+        _art = new ArtGallery(_context, _scope, () => TryEscape());
+        Children.Add(_art);
+    }
+
     private bool TryEscape()
     {
         if (_branch == "") return false;
         string key = _branch;
         _branch = "";
         _context.Memory.Remove("overview.branch");
+        if (_art != null)
+        {
+            Children.Remove(_art);
+            _art = null;
+            _page.Visibility = Visibility.Visible;
+        }
         _sheet.Visibility = Visibility.Collapsed;
         SizePanel(_work.ActualWidth);
         _sheet.Child = null;
@@ -195,10 +217,9 @@ internal sealed class ShellOverview : Grid
         return true;
     }
 
-    private string Brief()
+    internal static string Brief(ShellIndex data, OverviewScope scope)
     {
-        var scope = _scope;
-        var text = new StringBuilder(Join(_name, scope.Name, scope.State)).AppendLine();
+        var text = new StringBuilder(Join(Field(data.Data, "project"), scope.Name, scope.State)).AppendLine();
         text.AppendLine(scope.Progress);
         var live = scope.Jobs.Where(t => t.IsLive).ToArray();
         foreach (var job in live.Length > 0 ? live : scope.Jobs.Where(t => t.State == "done").Take(5))
@@ -208,11 +229,11 @@ internal sealed class ShellOverview : Grid
             if (job.Latest.Length == 0) text.AppendLine("  暂无工作回报");
             foreach (var entry in job.Latest)
             {
-                var (person, part, agent) = job.Assignment(_data, entry);
+                var (person, part, agent) = job.Assignment(data, entry);
                 text.AppendLine("  " + Join(person, agent, part, Step(job, entry), Full(Time(entry)), Field(entry, "text")));
             }
         }
-        var pending = _data.Pending.Where(p => scope == _project.All || scope.Jobs.Any(j => j.Id == p.Ref)
+        var pending = data.Pending.Where(p => scope.Id == "" || scope.Jobs.Any(j => j.Id == p.Ref)
             || scope.Records.Any(r => Id(r) == p.Ref)).ToArray();
         if (pending.Length > 0) text.AppendLine("待处理");
         foreach (var item in pending) text.AppendLine(Join(item.Ref, item.Title, item.Category, item.Summary));

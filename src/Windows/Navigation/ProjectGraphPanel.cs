@@ -117,14 +117,16 @@ internal sealed class ProjectGraphPanel : Grid
             var job = entry.Job;
             string id = job?.Id ?? Id(entry.Changes[0]);
             string title = job?.Title ?? Title(entry.Changes[0]);
-            var proof = entry.Files.Where(f => f.Ready).OrderByDescending(f => f.Image).FirstOrDefault();
+            var proof = entry.Files.FirstOrDefault(f => f.Ready && f.Image) ??
+                entry.Files.FirstOrDefault(f => f.Model && f.Status is "ok" or "info") ??
+                entry.Files.FirstOrDefault(f => f.Ready);
             void Read()
             {
                 if (job != null) _context.Go("task/" + job.Id);
                 else ReadRecord(_context, entry.Changes[0]);
             }
             Add("result." + id, title, Join(id, title, Full(entry.At)), Read,
-                Ui.Icon(proof?.Image == true ? "image" : "file", 17, Emerald), proof: proof);
+                Ui.Icon(proof?.Image == true ? "image" : proof?.Model == true ? "cube" : "file", 17, Emerald), proof: proof);
         }
         return ($"成果  ·  {entries.Length} 组", "image", "green", "查看全部成果");
     }

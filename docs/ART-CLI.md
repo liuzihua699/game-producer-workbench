@@ -13,7 +13,7 @@ python -B Production/Desk/art.py init AL-001 --preset prop --title 灯具
 python -B Production/Desk/art.py show AL-001
 ~~~
 
-prop 是道具预设，character 是人物预设。两者都按需求与授权、原画与多视图、分件与命名、原画复核、Tripo 初模、Blender 整理与拓扑、UV 与材质、引擎接入与实显、成品验收、成品审稿、用户定稿反馈的顺序推进。人物在材质后增加骨骼与蒙皮、动作验证。Tripo 和动作验证可明确跳过。预设需要相应岗位配置，缺少时请先核对项目岗位目录。
+prop 是道具预设，character 是人物预设。两者都按需求与授权、原画与多视图、分件与命名、原画复核、Tripo 初模、Blender 整理与拓扑、UV 与材质、引擎接入与实显、成品验收、成品审稿、用户定稿反馈的顺序推进。人物在需求后增加风格试稿、独立审美复核和选定画风，在材质后增加骨骼与蒙皮、动作验证。Tripo 和动作验证可明确跳过。预设需要相应岗位配置，缺少时请先核对项目岗位目录。
 
 如需定制，改用以下命令。步骤文件是项目内 UTF-8 JSON 数组，工序依数组顺序执行。岗位用项目岗位目录中的完整编号，optional 默认为 false。
 
@@ -30,6 +30,25 @@ python -B Production/Desk/art.py init AL-002 --stages Proof/本地步骤.json --
 ~~~
 
 自定义 id 用小写英文字母开头，可含小写字母、数字、短横线和下划线。保留 tripo 专用于需要外发授权的 Tripo 环节，feedback 专用于制作人登记用户明确同意的定稿反馈。纯本地定制流程可不含这两项。旧任务不会自动添加工序。
+
+## 新画风和已有基准
+
+三维角色用 `--preset character`，二维立绘或插画用 `--preset illustration`。二维流程依次是 brief、studies、critique、direction、concept、review、final、feedback。需要定画风的道具和定制流程可以在 init 时加 `--with-direction`。它保留开头的 brief（没有时补上），再插入以下三步，不要重复写这些步骤。
+
+假设 AL-003 已开工并完成需求，rev 为 3，以下示例中的批准均需有实际依据。每次操作前核对当前 rev。
+
+~~~powershell
+python -B Production/Desk/art.py start AL-003 studies --rev 3 --note "同一画幅比较两种造型与表演"
+python -B Production/Desk/art.py done AL-003 studies --rev 4 --note "各案用途与取舍见简报" --evidence Proof/A.png --evidence Proof/B.png
+python -B Production/Desk/art.py start AL-003 critique --rev 5 --note "未参与试稿的美术总监盲评"
+python -B Production/Desk/art.py done AL-003 critique --rev 6 --note "B 在小尺寸下更易辨认，A 的手势不清楚" --evidence Proof/审美复核.md
+python -B Production/Desk/art.py start AL-003 direction --rev 7 --note "并排给用户看，等选择"
+python -B Production/Desk/art.py done AL-003 direction --rev 8 --confirmed --note "用户选择 B 作为本轮立绘基准，保留眼神与重心" --evidence Proof/B.png
+~~~
+
+- 试稿用至少两张不同的 PNG、JPEG 或 WebP。只有沿用创意总监已选定的基准时，才可改为 `--established --evidence Proof/B.png` 并在说明中给出原决定和适用范围。仍需独立复核并据实引用原选择。
+- 试稿人与审美复核人须独立。复核报告须含非空 UTF-8 的 .md 或 .txt。选稿仅接受本轮试稿中的一个文件。未选时保留待办，或退回重画，不登记虚构的确认。
+- 本机校验岗位、文件类型和摘要。文件不同并不能证明画面有实质区别，仍要有人看图判断。选定后才可在该流程继续正式制作或另行登记外发授权。退回试稿使后续成果和旧授权失效，账目保留。外部客户端的请求不受本机记录器控制。
 
 ## 推进、阻塞和退回
 

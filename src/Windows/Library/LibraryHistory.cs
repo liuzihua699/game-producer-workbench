@@ -39,7 +39,8 @@ internal sealed partial class LibraryView
             string rev = Field(current, "rev"), key = Id(row) + ".revision." + rev;
             bool expanded = Read(key, i == versions.Length - 1 ? "open" : "closed") == "open";
             var preview = new Border();
-            var summary = new Button { HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 10, 10, 10) };
+            var summary = new Button { HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(8, Ui.Space(9, 16), 10, Ui.Space(9, 16)) };
             AutomationProperties.SetAutomationId(summary, "library." + key);
 
             FrameworkElement Snapshot()
@@ -87,7 +88,7 @@ internal sealed partial class LibraryView
                 var desc = Join($"第 {rev} 版", previous == null ? "首次登记" : $"{changed.Length} 项修订",
                     Yes(current, "archived") ? "已归档" : "");
                 string stamp = Join(Stamp(current), Field(current, "author"));
-                var heading = Stack(Paragraph(desc, 13.5, expanded ? Green : Dark, true), Margin(Paragraph(stamp, 12, Quiet), t: 2));
+                var heading = Stack(Paragraph(desc, 13.5, expanded ? Green : Dark, true), Margin(Paragraph(stamp, 12, Quiet), t: Ui.Space(2, 7)));
                 summary.Content = Between(heading, right: Icon(expanded ? "down" : "next", 15, expanded ? Green : Quiet));
                 summary.Background = Brush(expanded ? "#EEF8F4" : Paper);
                 summary.ToolTip = (expanded ? "收起" : "展开") + $"第 {rev} 版";

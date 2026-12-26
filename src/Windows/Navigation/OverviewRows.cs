@@ -61,11 +61,29 @@ internal static class OverviewRows
 
     internal static Button Proof(DeskContext ctx, StudioProof file)
     {
+        if (file.Model && file.Status is "ok" or "info")
+        {
+            var row = Columns(23, -1, 0);
+            Put(row, Ui.Icon("cube", 15, Emerald));
+            Put(row, Spaced(Label(Join(file.Source, file.Name), 12.5, Secondary), 0, 0, 8), 1);
+            var render = file.Render;
+            string action = render == null ? "复制路径" : "查看渲染图";
+            Put(row, Label(action, 12, Emerald, true), 2);
+            var model = Click(row, Join(file.Name, action), () =>
+            {
+                if (render != null) render.Open(ctx);
+                else ctx.Copy(file.Path);
+            }, file.Path + "\n" + (render == null ? "暂无预览图，点击复制项目相对路径" : render.Path));
+            model.Padding = new Thickness(9, 6, 9, 6);
+            AutomationProperties.SetAutomationId(model, $"proof.model.{file.Job.Id}.{file.Name}");
+            return model;
+        }
         var icon = file.Ready ? file.Image ? "image" : "file" : "alert";
         string color = file.Ready ? Emerald : Tone(file.Status == "changed" ? "red" : "orange").Fore;
         var line = Columns(23, -1, 0);
         Put(line, Ui.Icon(icon, 15, color));
-        Put(line, Spaced(Label(file.Name, 12.5, file.Ready ? Secondary : Muted), 0, 0, 8), 1);
+        Put(line, Spaced(Label(file.Visual ? Join(file.Source, file.Name) : file.Name,
+            12.5, file.Ready ? Secondary : Muted), 0, 0, 8), 1);
         Put(line, Label(file.Label, 12, color, true), 2);
         var text = Join(file.Label, file.Name, file.Job.Title);
         var button = Click(line, text, () => file.Open(ctx),

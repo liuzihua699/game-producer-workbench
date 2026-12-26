@@ -65,7 +65,7 @@ internal sealed partial class FlowView
         else title.Children.Add(Label("任务流程", 18, Ink, true));
         Replace(panelHeader, TitleStrip(title));
 
-        var body = new StackPanel { Margin = new Thickness(23, 20, 23, 25) };
+        var body = new StackPanel { Margin = new Thickness(Ui.Space(18, 29), Ui.Space(16, 26), Ui.Space(18, 29), 30) };
         // 页面可随窗口拉伸，最大化时仍需限制段落宽度，方便阅读。
         var page = new Grid();
         ColumnsOf(page, Star);

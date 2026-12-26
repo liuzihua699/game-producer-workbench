@@ -51,7 +51,7 @@ foreach ($field in 'id','key','name') {
 
 ## 命令与环境
 
-- 答疑用 `$producer-ask`。管理项目用 `$producer-projects`，接任制作人用 `$game-producer`。项目内按需介绍 `$producer-discuss` 讨论、`$producer-proposal` 草案、`$producer-prototype` 小样、`$producer-develop` 开发、`$producer-handoff` 交接、`$producer-workbench` 登记和 `$art-pipeline` 美术流程。美术细分入口有 `$art-concept` 原画、`$art-blender` 本机审图、`$art-tripo` 云端工序和 `$art-review` 独立复核。选中或只发送入口不批准实施。小样和开发均需用户明确批准对象和范围。
+- 答疑用 `$producer-ask`。管理项目用 `$producer-projects`，接任制作人用 `$game-producer`。项目内按需介绍 `$producer-discuss` 讨论、`$producer-proposal` 草案、`$producer-prototype` 小样、`$producer-develop` 开发、`$producer-handoff` 交接、`$producer-workbench` 登记和 `$art-pipeline` 美术流程。美术细分入口有 `$art-direction` 美术方向、`$art-concept` 原画、`$art-blender` 本机审图、`$art-tripo` 云端工序和 `$art-review` 独立复核。选中或只发送入口不批准实施。小样和开发均需用户明确批准对象和范围。
 - 问接入、改名或归档方法时只参考同级[项目管理](../producer-projects/SKILL.md)说明。明确要求离线查缺项时按同级[环境检查](../producer-doctor/SKILL.md)执行。`$producer-doctor` 查全部，后接一个范围 `all`、`workbench`、`art`、`blender` 或 `tripo`。只查所问范围，缺少入口就说明未检查，不自行安装或替换。离线检查不能确认登录、余额或实际运行效果。
 
 ## Tripo 授权说明

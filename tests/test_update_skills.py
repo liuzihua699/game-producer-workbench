@@ -26,7 +26,15 @@ START = "Production/Start.md"
 SKILLS = ".agents/skills/"
 HELP = SKILLS + "producer-help/"
 BACKUPS = "Work/Desk/skill-upgrades"
-VERSIONS = ("1.3.0", "1.0.0", "1.1.0", "1.2.0", "1.2.1")
+VERSIONS = {
+    "1.3.1": "547876add63bfdde884fe2fa02fe5ecac78714cd",
+    "1.3.0": "9655c3f2a331bd2db71bd0a8db0afd3db47f2c80",
+    "1.0.0": "b9454e3276c9e7b85f633fc86a47708d286a55ab",
+    "1.1.0": "4f4e825fe45bc4e98d807e7a5b1b70815daed4e2",
+    "1.2.0": "7396bc618a3a51c987a1ec9cc88665f8c713868e",
+    "1.2.1": "ad0d8e665344378fe9e14997b5f7b439481653da",
+}
+DIRECTION = SKILLS + "art-direction/"
 PYTHON = (sys.executable, "-I", "-B", "-S", "-X", "utf8")
 
 
@@ -45,14 +53,14 @@ def legacy(version):
         return {name: data for name, (data, _) in snapshot(root).items()
                 if name == START or name.startswith(SKILLS)}
     if not shutil.which("git") or not (ROOT / ".git").exists():
-        raise unittest.SkipTest("需要有效的历史标签或环境变量 WORKBENCH_TEST_RELEASES")
+        raise unittest.SkipTest("需要历史提交或环境变量 WORKBENCH_TEST_RELEASES")
     git = ("git", "-C", str(ROOT))
-    tag = "refs/tags/v" + version
-    probe = subprocess.run([*git, "show-ref", "--verify", "--quiet", tag], timeout=20)
-    if probe.returncode == 1:
-        raise unittest.SkipTest(f"缺少 {tag}，可指定 WORKBENCH_TEST_RELEASES")
-    probe.check_returncode()
-    raw = subprocess.check_output([*git, "archive", "--format=zip", tag, prefix], timeout=20)
+    commit = VERSIONS[version]
+    probe = subprocess.check_output([*git, "cat-file", "--batch-check=%(objecttype)"],
+                                    input=(commit + "\n").encode(), timeout=20)
+    if probe.strip() == (commit + " missing").encode():
+        raise unittest.SkipTest(f"缺少 {commit}，可指定 WORKBENCH_TEST_RELEASES")
+    raw = subprocess.check_output([*git, "archive", "--format=zip", commit, prefix], timeout=20)
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         return {n[len(prefix):]: archive.read(n) for n in archive.namelist() if not n.endswith("/")
                 and (n == prefix + START or n.startswith(prefix + SKILLS))}
@@ -83,11 +91,15 @@ class MenuUpdateTests(unittest.TestCase):
 
     def seed(self, version="1.2.1", *, new_art=False):
         files = legacy(version)
-        self.assertEqual(len(files), {"1.0.0": 15, "1.3.0": 23}.get(version, 25))
-        if version == "1.0.0" and not new_art:
+        self.assertEqual(len(files), {"1.0.0": 15, "1.3.0": 23, "1.3.1": 23}.get(version, 25))
+        if not new_art:
             for path in (self.game / SKILLS).glob("art-*"):
-                for part in ("SKILL.md", "agents/openai.yaml"):
-                    (path / part).unlink(missing_ok=True)
+                if version == "1.0.0" or path.name == "art-direction":
+                    self.assertTrue(path.resolve().is_relative_to(self.game))
+                    for part in ("SKILL.md", "agents/openai.yaml"):
+                        (path / part).unlink(missing_ok=True)
+                    (path / "agents").rmdir()
+                    path.rmdir()
         for name, raw in files.items():
             path = self.game / name
             self.assertTrue(path.resolve().is_relative_to(self.game))
@@ -109,7 +121,10 @@ class MenuUpdateTests(unittest.TestCase):
                 self.assertEqual(self.call("--check"), report)
                 self.assertEqual(report["fromVersion"], version)
                 self.assertEqual(report["state"], "ready")
-                expected = legacy(version).keys() - ({START} if version == "1.3.0" else set())
+                expected = {n for n, data in legacy(version).items()
+                            if n.startswith(HELP) or data != (APP / STARTER / n).read_bytes()}
+                if version != "1.0.0":
+                    expected.update(DIRECTION + part for part in ("SKILL.md", "agents/openai.yaml"))
                 self.assertEqual(set(report["changes"]), expected)
                 self.assertEqual(snapshot(self.home), before)
 
@@ -132,10 +147,33 @@ class MenuUpdateTests(unittest.TestCase):
                 self.assertEqual(snapshot(self.game), after)
                 self.assertEqual(self.call("--rollback", key)["state"], "rolled-back")
                 restored = snapshot(self.game)
+                self.assertFalse(any(name.startswith(DIRECTION) for name in restored))
                 for name, (data, _) in original.items():
                     self.assertEqual(restored[name][0], data, name)
                 self.assertEqual(self.call("--rollback", key)["state"], "unchanged")
                 self.assertEqual(snapshot(self.game), restored)
+
+    def test_131_custom_files_and_new_skill_collision_are_read_only(self):
+        self.seed("1.3.1")
+        for name in (SKILLS + "art-pipeline/SKILL.md", SKILLS + "producer-develop/SKILL.md",
+                     DIRECTION + "SKILL.md", DIRECTION + "agents/openai.yaml", DIRECTION + "local.txt"):
+            with self.subTest(name=name):
+                path = self.game / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(b"custom")
+                before = snapshot(self.home)
+                self.call("--apply", reject="冲突")
+                self.assertEqual(snapshot(self.home), before)
+                if name in legacy("1.3.1"):
+                    path.write_bytes(legacy("1.3.1")[name])
+                else:
+                    path.unlink()
+        key = self.call("--apply")["backup"]
+        changed = self.game / DIRECTION / "SKILL.md"
+        changed.write_bytes(b"new content")
+        before = snapshot(self.home)
+        self.call("--rollback", key, reject="拒绝回滚")
+        self.assertEqual(snapshot(self.home), before)
 
     def test_100_with_new_art_and_custom_start(self):
         self.seed("1.0.0", new_art=True)
@@ -274,11 +312,11 @@ class MenuUpdateTests(unittest.TestCase):
         shutil.copytree(ROOT / "skills/producer-ask", ask)
         tool = app / TOOL
         (home / "VERSION").write_bytes(b"1.2.1")
-        self.call("--apply", tool=tool, reject="1.3.1")
+        self.call("--apply", tool=tool, reject="1.4.0")
         files = {prefix + n: hashlib.sha256(data).hexdigest()
                  for base, prefix in ((app, "App/"), (ask, "skills/producer-ask/"))
                  for n, (data, _) in snapshot(base).items()}
-        receipt = dict(schema=1, product="GameProducerWorkbench", sandbox=True, version="1.3.1",
+        receipt = dict(schema=1, product="GameProducerWorkbench", sandbox=True, version="1.4.0",
                        files=files, shortcut=None)
         marker = home / ".workbench-install.json"
         marker.write_bytes(json.dumps(receipt).encode())

@@ -82,7 +82,7 @@ public sealed partial class DeskShell
             "role" => PeoplePage.Build(context),
             _ => LibraryPage.Build(context)
         };
-        if (entering)
+        if (entering && (page != "task" || _memory.GetValueOrDefault($"flow.{context.Id}.proofDirect") != "1"))
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
                 if (_readerLayer.Child == surface && _finder == null && IsActive) close.Focus();

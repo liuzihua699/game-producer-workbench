@@ -30,17 +30,19 @@ internal sealed class ResultCard : Border
         // 文件名作为封面标题，两处链接应指向同一份原件。
         // 清单顺序和预览索引都保持不变。
         FirstFile = item.Files.FirstOrDefault(file => file.Ready && file.Image)
+            ?? item.Files.FirstOrDefault(file => file.Model && file.Status is "ok" or "info")
             ?? item.Files.FirstOrDefault(file => file.Ready)
             ?? item.Files.FirstOrDefault();
 
         CornerRadius = new CornerRadius(12);
         BorderThickness = new Thickness(1);
-        Padding = new Thickness(12);
+        Padding = new Thickness(Ui.Space(12, 18));
         Background = Brush("#FFFFFF");
         var row = Columns(0, -1);
         Child = row;
-        var art = Cover(FirstFile, thumbnails);
-        if (FirstFile is { Ready: true } cover)
+        var poster = FirstFile?.Render ?? FirstFile;
+        var art = Cover(poster, thumbnails);
+        if (poster is { Ready: true } cover)
         {
             var preview = Click(art, Join("预览原件", cover.Name, title), () => cover.Open(ctx),
                 "预览原件 · " + cover.Path);
@@ -50,7 +52,7 @@ internal sealed class ResultCard : Border
         else Put(row, art);
 
         var content = RowsOf(0, -1, 0);
-        Put(row, Spaced(content, 14), 1);
+        Put(row, Spaced(content, Ui.Space(14, 20)), 1);
         var info = Columns(0, -1, 0);
         var (status, tone) = Status(item);
         var badge = Badge(status == "本机交付，未发布" ? "本机交付" : status, tone);
@@ -60,15 +62,17 @@ internal sealed class ResultCard : Border
         Put(info, Spaced(Label(Key, 12, Muted), 8, 0, 4), 1).ToolTip = Join(Key, job?.Owner ?? "", Full(item.At));
         if (item.Files.Length > 0)
         {
-            int count = item.Files.Count(file => file.Ready);
-            string total = count == item.Files.Length ? $"{count} 份原件" : $"{count}/{item.Files.Length} 可预览";
+            int count = item.Files.Count(file => file.Ready || file.Model && file.Status is "info" or "ok");
+            int models = item.Files.Count(file => file.Model && file.Status is "info" or "ok");
+            string total = models > 0 ? $"{models} 份模型" :
+                count == item.Files.Length ? $"{count} 份原件" : $"{count}/{item.Files.Length} 可预览";
             Put(info, Label(total, 12, count == 0 ? Tone("orange").Fore : Muted), 2)
-                .ToolTip = $"{count} 份可预览，{item.Files.Length - count} 份未能预览";
+                .ToolTip = $"{item.Files.Count(f => f.Ready)} 份可预览，{item.Files.Count(f => f.Model)} 份模型";
         }
         Put(content, info);
         var headline = Prose(title, 14.5, Ink, 2);
         headline.FontWeight = FontWeights.Bold;
-        headline.LineHeight = Math.Ceiling(headline.FontSize * 1.33);
+        headline.LineHeight = Math.Ceiling(headline.FontSize * 1.33 + Ui.Space(0, 4));
         headline.MaxHeight = headline.LineHeight * 2;
         var read = Click(headline, Join(title, job?.ListLabel ?? status, Key),
             () =>
@@ -76,7 +80,7 @@ internal sealed class ResultCard : Border
                 if (job != null) ctx.Go("task/" + job.Id);
                 else ReadRecord(ctx, item.Changes[0]);
             }, Join(Key, title, status, job?.Owner ?? "", Full(item.At)));
-        read.Padding = new Thickness(0, 5, 0, 5);
+        read.Padding = new Thickness(0, Ui.Space(5, 11), 0, Ui.Space(5, 11));
         AutomationProperties.SetAutomationId(read, (job != null ? "results.job." : "change.") + Key);
         Put(content, read, row: 1);
 
@@ -85,9 +89,9 @@ internal sealed class ResultCard : Border
         {
             var file = OverviewRows.Proof(ctx, first);
             var link = Columns(21, -1);
-            string color = first.Ready ? Emerald : Tone("orange").Fore;
-            Put(link, Ui.Icon(first.Ready ? first.Image ? "image" : "file" : "alert", 16, color));
-            Put(link, Label(first.Ready ? first.Name : first.Label, 12.5, color), 1);
+            string color = file.IsEnabled ? Emerald : Tone("orange").Fore;
+            Put(link, Ui.Icon(first.Model ? "cube" : first.Ready ? first.Image ? "image" : "file" : "alert", 16, color));
+            Put(link, Label(first.Ready || first.Model ? first.Name : first.Label, 12.5, color), 1);
             file.Content = link;
             file.Background = Brushes.Transparent;
             file.Padding = new Thickness(0, 5, 4, 5);
@@ -127,6 +131,11 @@ internal sealed class ResultCard : Border
     {
         if (item.Job is not { } job) return (State(item.Changes[0]), StatusTone(State(item.Changes[0])));
         if (job.State == "cancelled") return (job.Label, "red");
+        if (item.Files.FirstOrDefault(f => f.Selected) is { } selected)
+        {
+            bool mixed = item.Files.Any(f => f.Visual && !f.Selected);
+            return (mixed && selected.Source == "已定稿" ? "含定稿" : selected.Source, "green");
+        }
         if (job.State == "done")
         {
             // 一项已完成的任务可能包含多种相互冲突的结果。
@@ -143,6 +152,7 @@ internal sealed class ResultCard : Border
         var (glyph, tone) = file switch
         {
             null => ("changes", "violet"),
+            { Model: true } => ("cube", "blue"),
             { Ready: false } => ("lock", "gray"),
             { Image: true } => ("image", "green"),
             _ when file.Name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) => ("book", "green"),

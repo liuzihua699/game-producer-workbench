@@ -1,6 +1,6 @@
-# 从 1.0.0、1.1.0、1.2.0、1.2.1 或 1.3.0 升级到 1.3.1
+# 从 1.0.0、1.1.0、1.2.0、1.2.1、1.3.0 或 1.3.1 升级到 1.4.0
 
-**先升级工作台，再按需选择一款游戏。** 安装器只处理程序、四个全局技能和所选快捷方式。现有游戏保持原样。1.1.0 起新接入的游戏已经包含美术工序。
+**先升级工作台，再按需选择一款游戏。** 安装器只处理程序、四个全局技能和所选快捷方式。现有游戏保持原样。1.4.0 新建的游戏已包含美术方向、试稿、独立审美复核和选稿工序，项目内共 12 个技能、12 个专业岗位。
 
 整个升级过程在本机完成，不联网、不登录、不安装 Blender 或云端插件，也不会上传素材、预占积分或创建制作任务。
 
@@ -20,9 +20,34 @@ py -3.12 -I -B -S -X utf8 .\install.py --verify
 
 自检返回 `verified` 后，可在任意目录发 `$producer-ask commands` 查看用法。要检查本机环境，可以发 `$producer-ask blender` 或 `$producer-doctor blender`。全局技能随工作台升级，旧项目中的技能保留原样。安装器若报告同名技能冲突，请先核对来源和备份，保留定制文件。
 
-## 更新已有项目的技能菜单
+## 2. 为已有项目启用新版美术流程
 
-新项目的技能名称和指令用英文，简介和详细说明用中文。旧项目如果还显示 Help、中文标题或 1.3.0 的英文说明，请先按上节安装新版，再到需要更新的那款游戏的登记根目录运行以下只读检查。
+只想让以后新建的游戏使用新版，可在上一步完成后结束。要给旧游戏使用新版，先保留独立备份，停止该游戏的并行编辑和登记命令。在**已登记的游戏主目录**运行。窗口中选中的游戏不会改变命令目标。每次预检都要核实 `root`、`project.name`、`project.key` 和稳定的 `project.id`。
+
+- 已有美术工序的 1.1.0 至 1.3.1 项目，以及单独启用过美术工序的 1.0.0 项目，先按本节升级运行时，再按第 3 节更新技能。
+- 仍未启用美术工序的 1.0.0 项目，先按第 4 节启用，再按第 3 节更新制作人技能。只更新技能不会自动启用美术工序。
+
+```powershell
+$tool = Join-Path $env:LOCALAPPDATA 'GameProducerWorkbench\App\Production\Art\EnableArt.py'
+py -3.12 -I -B -S -X utf8 $tool --upgrade-runtime --check
+```
+
+`--upgrade-runtime` 仅核对并升级已启用美术的原版项目脚本。`ready` 时 `replace` 应列出 `Production/Desk/art.py`、`Production/Desk/service/artflow.py` 和 `Production/Desk/service/installation.py`，`add` 为空。定制、混装或缺件会停止升级。`unchanged` 表示脚本已是新版，可继续第 3 节。省略 `--upgrade-runtime` 只检查普通启用和补件状态，不代表运行时已升级。
+
+仅在用户已选定项目并批准改动后执行。保存返回的 `backup` 编号，按第 5 节撤回。
+
+```powershell
+py -3.12 -I -B -S -X utf8 $tool --upgrade-runtime --apply
+if ($LASTEXITCODE -ne 0) { throw '脚本升级未完成，请保留现场并核对提示' }
+py -3.12 -I -B -S -X utf8 $tool --upgrade-runtime --check
+py -3.12 -I -B -S -X utf8 .\Production\Desk\art.py init --help
+```
+
+复查应为 `unchanged`，帮助中应有 `illustration` 和 `--with-direction`。升级保留任务、记录、证据和既有工序，选稿节点仅用于启用新版选稿的新流程。旧脚本无法读取含选稿节点的新记录，创建此类流程前先确认版本。
+
+## 3. 更新已有项目的技能菜单
+
+新项目的技能名称和指令用英文，简介和详细说明用中文。已启用美术的项目新增 `$art-direction`，用于讨论视觉方向、比较试稿并由创意总监选稿。到选定游戏的登记根目录运行以下只读检查。
 
 ```powershell
 $update = Join-Path $env:LOCALAPPDATA 'GameProducerWorkbench\App\Production\Tools\UpdateSkills.py'
@@ -39,17 +64,17 @@ if ($LASTEXITCODE -ne 0) { throw '更新未完成，请保留现场并核对提�
 py -3.12 -I -B -S -X utf8 $update --check
 ```
 
-在该项目重新打开会话，搜索 `Producer Ask`。标题下应显示中文用途说明，选中时只填 `$producer-ask`。旧的独立 Help 入口应已移出技能列表。仅需撤销这次菜单更新时，在同一目录将下列占位文字替换成之前保存的备份编号。
+在该项目重新打开会话。已启用美术的项目搜索 `Art Direction`，选中时应只填 `$art-direction`。`Producer Ask` 标题下应显示中文用途说明，选中时只填 `$producer-ask`。旧的独立 Help 入口应已移出技能列表。仅需撤销这次菜单更新时，在同一目录将下列占位文字替换成之前保存的备份编号。
 
 ```powershell
 py -3.12 -I -B -S -X utf8 $update --rollback '替换成备份编号'
 ```
 
-如果项目曾经从 1.0.0 单独启用美术工序，按操作的相反顺序回退。先还原后做的菜单更新，再回退原美术工序。
+连续更新时按操作的相反顺序回退。先还原后做的菜单更新，再按第 5 节回退运行时或美术工序。技能工具支持 1.3.0、1.3.1 和 1.4.0 生成的原版备份。回滚仅移除本次添加的文件，可能留下空目录。
 
-如果原来定制的项目约定里还有旧的帮助指令，可用 `$producer-ask` 提问。保留自定义文件，由维护者核实后按需更新引用。下文只适用于需要为旧游戏补齐美术工序的情况。
+如果原来定制的项目约定里还有旧的帮助指令，可用 `$producer-ask` 提问。保留自定义文件，由维护者核实后按需更新引用。第 4 节仅适用于需要为旧游戏补齐美术工序的情况。
 
-## 2. 在选定游戏中预检
+## 4. 为尚未启用美术的 1.0.0 项目补齐工序
 
 停止该游戏的登记命令和并行编辑，先保留一份独立备份。在**已登记的游戏主目录**打开 PowerShell。核对输出中的 `root`、`project.name`、`project.key` 和稳定的 `project.id`。窗口内选中的游戏不会改变命令的目标。
 
@@ -65,12 +90,12 @@ py -3.12 -I -B -S -X utf8 $tool --check
 | `state=ready` | 有可执行的改动，请先核对下面三份清单。 |
 | `state=unchanged` | 当前操作已完成，重复执行没有写入。 |
 | `replace` | 仅替换与 1.0.0 原件 SHA-256 相符的文件。标准旧项目为 `state.py`、`evidence.py`、`installation.py` 和岗位目录 `roles.json`。 |
-| `add` | 补入缺少的 `Desk/art.py`、`Desk/service/artflow.py`、`game_model`、`game_techart` 及五个 `art-*` 项目技能。标准旧项目共新增 14 个文件。 |
+| `add` | 补入缺少的 `Desk/art.py`、`Desk/service/artflow.py`、`game_model`、`game_techart` 及六个 `art-*` 项目技能。标准旧项目共新增 16 个文件。 |
 | `kept` | 已经定制或缺少的旧模板。保留现状，请人工核对需要合并的约定。 |
 
 已有 `AGENTS.md`、`Production/Start.md`、已有的制作人技能和十个原岗位的 TOML 均留在原处。美术工序可直接从 `.agents/skills/art-pipeline/SKILL.md` 进入。全局的 `EnableArt.py` 及 Blender 辅助脚本无需复制进游戏。
 
-## 3. 明确应用并回读
+### 明确应用并回读
 
 仅在确认当前项目和改动范围后执行。每一款游戏都需单独核对。
 
@@ -83,9 +108,9 @@ py -3.12 -I -B -S -X utf8 .\Production\Desk\art.py --help
 
 保留 `applied` 结果中的 `backup` 编号。第二次预检应为 `unchanged`。任务、记录、证据、身份、索引和外观偏好均不重写。之后按[美术流程](ART.md)和[命令参考](ART-CLI.md)操作。
 
-## 4. 需要撤回时
+## 5. 撤回运行时升级或美术工序启用
 
-在同一项目主目录、使用同一版工具，输入该次升级返回的 32 位小写十六进制编号。请区分备份编号与项目 id。
+在同一项目主目录，输入该次升级返回的 32 位小写十六进制编号。回滚运行时也只传 `--rollback` 和编号。请区分备份编号与项目 id。
 
 ```powershell
 $backup = Read-Host '输入升级时返回的 backup 编号'
@@ -96,6 +121,7 @@ py -3.12 -I -B -S -X utf8 $tool --rollback $backup
 
 ## 遇到拒绝或中断
 
+- 已建立新版选稿流程时，撤销 `--upgrade-runtime` 更新会被拒绝。保留记录和当前运行时。
 - 运行时有定制、混装或缺件，岗位目录已改，新增目标与模板内容不一致，或者路径含链接、目录联接或硬链接时，先停下核对。保留原件，在独立副本里人工比较差异。没有强制覆盖选项。
 - 回滚前会核对登记身份、备份清单、原件和升级后文件。如已编辑新技能或脚本，先单独保存变更，确认合并方案再处理。不要将其他游戏的备份移入当前项目。
 - 普通写入失败会尝试按逆序撤回本次移动。如遇断电、系统强制终止或并发改动，请保留整个备份目录和项目现状，依据清单、独立备份和错误提示核对。缺少 `complete` 标记的备份不能用于自动回滚。

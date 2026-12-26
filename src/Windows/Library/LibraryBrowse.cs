@@ -94,6 +94,7 @@ internal sealed partial class LibraryView
                 MinHeight = 37, Width = width, MaxDropDownHeight = 310, ToolTip = entries[selected].Item2,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            Ui.BindSize(field, 12.5);
             AutomationProperties.SetName(field, label);
             AutomationProperties.SetAutomationId(field, prefix + key);
             field.SelectionChanged += (_, _) =>
@@ -253,7 +254,7 @@ internal sealed partial class LibraryView
         }
 
         Update(false);
-        var header = Stack(tools, options, Margin(Between(count, right: clear), 4, 4, 0, 4), Separator());
+        var header = Stack(tools, options, Margin(Between(count, right: clear), 4, Ui.Space(4, 10), 0, Ui.Space(4, 10)), Separator());
         header.SizeChanged += (_, e) => tools.Width = Math.Min(archive ? 700 : 904, e.NewSize.Width);
         return Frame(Below(header, rows));
     }
@@ -284,8 +285,12 @@ internal sealed partial class LibraryView
         }
         if (pinned) marker.Children.Add(Margin(Icon("pin", 14, Green), 8));
         var facts = Horizontal();
-        if (ctx.Page == "iterations") facts.Children.Add(Margin(Label(scope, 12, Quiet), r: 16));
-        if (ctx.Page == "discussions") facts.Children.Add(ShellView.ListField(Field(row, "area"), 5.4));
+        if (ctx.Page is "iterations" or "discussions")
+        {
+            var tag = ctx.Page == "iterations" ? Label(scope, 12, Quiet) : ShellView.ListField(Field(row, "area"), 5.4);
+            tag.MaxWidth = Ui.Size(12) * 10;
+            facts.Children.Add(Margin(tag, r: Ui.Space(6, 14)));
+        }
         if (status != "") facts.Children.Add(Margin(ShellView.ListField(status, 5.4, Tone(tone).Fore), r: 10));
         if (ctx.Page != "iterations") facts.Children.Add(ShellView.ListField(Id(row), 5.8));
         var time = ShellView.ListTime(ShellIndex.Time(row, "updatedAt"));
@@ -312,7 +317,7 @@ internal sealed partial class LibraryView
         AutomationProperties.SetAutomationId(button, "library.row." + Id(row));
         AutomationProperties.SetHelpText(button, Join(note, summary, Stamp(row)));
         AutomationProperties.SetItemStatus(button, memory?.Label ?? status);
-        button.Padding = new Thickness(10, 10, 12, 10);
+        button.Padding = new Thickness(10, Ui.Space(9, 17), 12, Ui.Space(9, 17));
         return button;
     }
 

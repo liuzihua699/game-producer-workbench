@@ -15,14 +15,15 @@ from pathlib import Path
 TOOL = Path(__file__).absolute()
 APP = TOOL.parents[2]
 DESK = APP / "Production/Desk"
-VERSION = "1.3.1"
+VERSION = "1.4.0"
 BACKUPS = "Work/Desk/skill-upgrades"
 START = "Production/Start.md"
 SKILLS = ".agents/skills/"
 PAIR = ("SKILL.md", "agents/openai.yaml")
 CORE = ("producer-develop", "producer-discuss", "producer-handoff",
         "producer-proposal", "producer-prototype", "producer-workbench")
-ART = ("art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
+DIRECTION = "art-direction"
+ART = (DIRECTION, "art-pipeline", "art-concept", "art-tripo", "art-blender", "art-review")
 HELP = "producer-help"
 HELP_DIRS = (SKILLS + HELP, SKILLS + HELP + "/agents")
 
@@ -39,6 +40,9 @@ LEGACY_START = {"9cfbb79c54cec7f921b7d4dd0d90aafefd79914027db1018556f7266f5f3ebb
 # 1.3.0 首次允许单独更新项目技能。回滚旧备份时仍要按当时发行的整组文件核验。
 PRODUCER_130 = "ed81c52ad236786f88d52ae6af1df72089262ca57014c39e5b21e79da5832faa"
 ART_130 = "32138f222059cfec79c4c348a2c6474068ac927b75980c6bc0c65fed5ced7b2f"
+PRODUCER_131 = "2d9a1a57ac8a84bcc6ef0d05ccc0393f2512547bca80aa6cbc750404a0892a2d"
+ART_131 = "92ffb9daa47c8f756eb20b0bc2cb6a87065e3c15b64b07d3189456e5bd2561ab"
+HISTORICAL = {"1.3.0": (PRODUCER_130, ART_130), "1.3.1": (PRODUCER_131, ART_131)}
 START_130 = "46e1c3687b2fad7126d29fa0ece0daee731d4d81cf0e44d165d6abae37de9b8f"
 
 
@@ -48,6 +52,8 @@ def paths(skills):
 
 PRODUCER = paths((*CORE, HELP))
 ART_FILES = paths(ART)
+ADDED = paths((DIRECTION,))
+OLD_ART_FILES = ART_FILES - ADDED
 ALLOWED = PRODUCER | ART_FILES | {START}
 MODULES = ("__init__", "common", "projects")
 
@@ -79,7 +85,7 @@ def read(root, name):
 
 
 def source():
-    """安装版核对本机收据与英文菜单来源。发行源码须在同一版本目录内。"""
+    """安装版核对本机收据与技能菜单来源。发行源码须在同一版本目录内。"""
     home = checked_path(APP.parent)
     receipt = local(home, ".workbench-install.json")
     hashes = None
@@ -134,24 +140,26 @@ def fingerprint(values, names):
 def plan_hashes(before, target):
     """1.0 可不启用美术，也可先更新制作人技能，再通过 EnableArt 单独安装整套美术技能。"""
     producer = fingerprint(before, PRODUCER)
-    version = "1.3.0" if producer == PRODUCER_130 else LEGACY.get(producer)
+    version = next((v for v, (pin, _) in HISTORICAL.items() if pin == producer), LEGACY.get(producer))
     if not version:
         require(all(before[n] == target[n] for n in PRODUCER),
                 "producer 技能缺失、定制或版本冲突，请核对原装技能及 producer-help")
         version = VERSION
     art = any(before[n] is not None for n in ART_FILES)
-    optional_art = version in ("1.0.0", "1.3.0", VERSION)
+    optional_art = version in ("1.0.0", *HISTORICAL, VERSION)
     if art:
-        menu = fingerprint(before, ART_FILES)
+        # 旧版只有五个美术入口，不能把已存在的同名文件当作新增项覆盖。
+        menu = fingerprint(before, OLD_ART_FILES) if all(before[n] is None for n in ADDED) else None
         require((menu == LEGACY_ART and version in LEGACY.values())
                 or (menu == ART_130 and version in ("1.0.0", "1.3.0"))
+                or (menu == ART_131 and version in ("1.0.0", "1.3.0", "1.3.1"))
                 or (optional_art and all(before[n] == target[n] for n in ART_FILES)),
                 "art 技能缺失、定制或版本冲突，请先核对整套美术技能")
     else:
         require(optional_art, "缺少原版美术技能，请核对项目备份")
     eligible = PRODUCER | (ART_FILES if art else set())
     kept = []
-    if before[START] in LEGACY_START:
+    if before[START] in LEGACY_START or before[START] == START_130:
         eligible.add(START)
     elif before[START] != target[START]:
         kept.append(START)
@@ -203,7 +211,7 @@ def restore_plan(root, project, target, before, key):
             "缺少完整备份或清单校验失败")
     record = decode(raw)
     require(isinstance(record, dict) and type(record.get("schema")) is int and record["schema"] == 1
-            and record.get("version") in ("1.3.0", VERSION)
+            and record.get("version") in (*HISTORICAL, VERSION)
             and record.get("project") == project.id and isinstance(record.get("changes"), dict)
             and record["changes"] and record["changes"].keys() <= ALLOWED, "备份与当前项目或版本不符")
     marker = read(folder, "rolled-back")
@@ -214,7 +222,7 @@ def restore_plan(root, project, target, before, key):
     for i, name in enumerate(sorted(record["changes"])):
         old = read(folder, f"{i}.before")
         pair = record["changes"][name]
-        require(old and isinstance(pair, list) and len(pair) == 2 and digest(old) == pair[0]
+        require((old or name in ADDED and old is None) and isinstance(pair, list) and len(pair) == 2 and digest(old) == pair[0]
                 and (pair[1] is None or isinstance(pair[1], str) and re.fullmatch("[0-9a-f]{64}", pair[1])),
                 f"备份原件或目标校验失败，{name}")
         require(originals[name] == pair[0 if marker else 1], f"项目文件已变化，拒绝回滚，{name}")
@@ -223,11 +231,13 @@ def restore_plan(root, project, target, before, key):
 
     # 即使有人重写清单并重算编号，也必须能从整套原件推导出完全相同的更新。
     expected = hashes(target)
-    if record["version"] == "1.3.0":
-        require(fingerprint(installed, PRODUCER) == PRODUCER_130
-                and (all(installed[n] is originals[n] is None for n in ART_FILES)
-                     or fingerprint(installed, ART_FILES) == ART_130),
-                "备份目标与 1.3.0 原装技能不符，请先还原后续更新")
+    if record["version"] in HISTORICAL:
+        producer_pin, art_pin = HISTORICAL[record["version"]]
+        require(fingerprint(installed, PRODUCER) == producer_pin
+                and all(installed[n] is originals[n] is None for n in ADDED)
+                and (all(installed[n] is originals[n] is None for n in OLD_ART_FILES)
+                     or fingerprint(installed, OLD_ART_FILES) == art_pin),
+                f"备份目标与 {record['version']} 原装技能不符，请先还原后续更新")
         expected = installed | {START: START_130}
     version, changes, kept = plan_hashes(originals, expected)
     require(version == record.get("fromVersion") and changes == record["changes"],
@@ -249,8 +259,9 @@ def commit(root, project, target, before, changes, key, rollback):
     moves, created = [], []
     try:
         update_help = paths((HELP,)) <= changes.keys()
-        if rollback and update_help:
-            for name in HELP_DIRS:
+        if rollback and update_help or not rollback and ADDED <= changes.keys():
+            key_name = HELP if rollback else DIRECTION
+            for name in (SKILLS + key_name, SKILLS + key_name + "/agents"):
                 folder_path = local(root, name)
                 if not folder_path.exists():
                     folder_path.mkdir()

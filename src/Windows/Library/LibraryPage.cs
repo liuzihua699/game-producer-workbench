@@ -113,7 +113,7 @@ internal sealed partial class LibraryView
         var result = Label(text, size, color, bold);
         result.TextWrapping = TextWrapping.Wrap;
         result.TextTrimming = TextTrimming.None;
-        result.LineHeight = Math.Ceiling(result.FontSize * 1.62);
+        result.LineHeight = Math.Ceiling(result.FontSize * 1.54 + Ui.Space(0, 4));
         result.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
         return result;
     }
@@ -222,7 +222,7 @@ internal sealed partial class LibraryView
         frame.SizeChanged += (_, e) =>
         {
             bool compact = e.NewSize.Width < 900 || e.NewSize.Height < 510;
-            double x = compact ? 18 : 34, y = compact ? 16 : 24;
+            double x = compact ? 18 : Ui.Space(30, 44), y = compact ? 16 : Ui.Space(20, 30);
             frame.Padding = new Thickness(x, y, x, reading ? y : 0);
         };
         return frame;

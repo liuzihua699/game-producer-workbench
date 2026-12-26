@@ -8,6 +8,8 @@
     <RootNamespace>GameProducerWorkbench</RootNamespace>
     <AssemblyName>GameProducerWorkbench</AssemblyName>
     <Product>制作人工作台</Product>
+    <Version>1.4.0</Version>
+    <FileVersion>1.4.0.2</FileVersion>
     <Title>制作人工作台</Title>
     <Company>GameProducerWorkbench</Company>
     <Deterministic>true</Deterministic>

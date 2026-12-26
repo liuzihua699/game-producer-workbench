@@ -33,6 +33,10 @@ internal sealed partial class FlowView
             Blank(body, "尚无送审证据", "已登记的原件可在本机核对和预览。", "proof");
             return;
         }
+        var images = files.Select((file, i) => new CompareFile(Array.IndexOf(currentFiles, file),
+            file, hashes.ElementAtOrDefault(i) ?? "")).Where(f => f.IsImage && f.Index >= 0 &&
+                states.ElementAtOrDefault(f.Index) == "ok" && currentHashes.ElementAtOrDefault(f.Index) == f.Digest).ToArray();
+        if (images.Length > 1) Add(body, CompareButton(images, "proof-compare"), 16);
         for (int i = 0; i < files.Length; i++)
         {
             string file = files[i];
@@ -84,12 +88,29 @@ internal sealed partial class FlowView
     {
         if (preview != null) return;
         if (int.TryParse(Get("proofIndex"), out int index))
-            OpenPreview(index, Get("proofFile"), Get("proofDigest"));
+            OpenPreview(index, Get("proofFile"), Get("proofDigest"), Get("proofOrigin") == "gallery");
         else if (directPreview) ForgetPreview();
+        else if (Get("comparePath") is { Length: > 0 } path)
+        {
+            // 工作台轮询到新图时，按原件与摘要恢复当前页，不复用旧的排序序号。
+            int selected = Array.FindIndex(TaskImages, f => f.Path == path && f.Digest == Get("compareDigest"));
+            if (selected >= 0 && TaskImages.Length > 1)
+                Compare(TaskImages, selected, Get("compareZoom") == "1");
+            else ForgetPreview();
+        }
     }
 
-    private bool Valid(int index, string file, string digest)
+    private bool Valid(int index, string file, string digest, bool gallery)
     {
+        // 任务图库与看板可打开工序图和本机过程稿。只接受当前任务同时匹配
+        // 序号、路径和摘要的原件，不把图库里的过程稿混入历次送审清单。
+        if (gallery || directPreview && index >= 1_000_000_000)
+        {
+            if (StudioProof.Images(task).Any(f => f.Index == index && f.Path == file && f.Digest == digest)) return true;
+            return directPreview && task["artFlow"] is JsonObject art &&
+                Rows(art, "stages").SelectMany(s => Rows(s, "evidence")).Any(proof =>
+                    ArtPreviewIndex(proof) == index && S(proof, "path") == file && S(proof, "sha256") == digest);
+        }
         if (ArtGraph)
             return Rows(stages[artIndex], "evidence").Any(proof =>
                 ArtPreviewIndex(proof) is int previewIndex && previewIndex == index &&
@@ -111,20 +132,59 @@ internal sealed partial class FlowView
         FlowPage.ClearPreview(ctx.Memory, ctx.Id);
     }
 
-    private async void OpenPreview(int index, string file, string digest)
+    private static void ImageKeys(Grid layer, Action<int> move)
+    {
+        layer.PreviewKeyDown += (_, e) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None || e.Key is not (Key.Left or Key.Right)
+                || Keyboard.FocusedElement is ScrollViewer { ScrollableWidth: > 0 }) return;
+            e.Handled = true;
+            if (!e.IsRepeat) move(e.Key == Key.Left ? -1 : 1);
+        };
+    }
+
+    private string PictureNavigation(Grid layer, DockPanel head, string file, string digest)
+    {
+        int current = Array.FindIndex(TaskImages, f => f.Digest == digest);
+        if (current < 0 || TaskImages.Length < 2) return "";
+        void Move(int direction)
+        {
+            int target = current + direction;
+            if (preview != layer || target < 0 || target >= TaskImages.Length) return;
+            var item = TaskImages[target];
+            root.Children.Remove(layer);
+            preview = null;
+            OpenPreview(item.Index, item.Path, item.Digest);
+        }
+        ImageKeys(layer, Move);
+        var prev = Ui.Button("上一张", () => Move(-1));
+        var next = Ui.Button("下一张", () => Move(1));
+        prev.IsEnabled = current > 0;
+        next.IsEnabled = current + 1 < TaskImages.Length;
+        AutomationProperties.SetAutomationId(prev, "flow-image-prev");
+        AutomationProperties.SetAutomationId(next, "flow-image-next");
+        var controls = Row(prev, next);
+        controls.Margin = new Thickness(0, 0, 12, 0);
+        controls.ToolTip = "按 ← → 切换本任务图片";
+        Dock(head, controls, System.Windows.Controls.Dock.Right);
+        return $"{current + 1} / {TaskImages.Length}";
+    }
+
+    private async void OpenPreview(int index, string file, string digest, bool gallery = false)
     {
         if (preview != null) return;
-        if (!Valid(index, file, digest))
+        if (!Valid(index, file, digest, gallery))
         {
             ForgetPreview();
-            ctx.Notify(ArtGraph ? "工序证据已变化，请重新核对。" : "证据记录已变化，请重新核对送审清单。");
+            ctx.Notify(gallery || directPreview ? "文件已变化，请重新选择原件。" :
+                ArtGraph ? "工序证据已变化，请重新核对。" : "证据记录已变化，请重新核对送审清单。");
             return;
         }
         Set("proofIndex", index.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Set("proofFile", file);
         Set("proofDigest", digest);
-        if (!directPreview) Set("proofOrigin", section == Section.Proofs ? PreviewKey : "");
-        invoker = Keyboard.FocusedElement;
+        if (!directPreview) Set("proofOrigin", gallery ? "gallery" : section == Section.Proofs ? PreviewKey : "");
+        invoker = directPreview ? null : Keyboard.FocusedElement;
         workspace.IsEnabled = headings.IsEnabled = false;
         var layer = preview = new Grid { Background = Ui.Brush("#FFFFFF") };
         KeyboardNavigation.SetTabNavigation(layer, KeyboardNavigationMode.Cycle);
@@ -136,7 +196,10 @@ internal sealed partial class FlowView
         AutomationProperties.SetAutomationId(close, "flow-close-preview");
         close.ToolTip = "关闭原件预览  Esc";
         Dock(head, close, System.Windows.Controls.Dock.Right);
-        var name = Label(Join(ctx.Id, "原件预览", FileLabel(file)), 15, Ink, true);
+        string position = directPreview ? PictureNavigation(layer, head, file, digest) : "";
+        string caption = gallery || directPreview && index >= 1_000_000_000 || position != ""
+            ? StudioProof.Caption(file) : FileLabel(file);
+        var name = Label(Join(ctx.Id, position == "" ? "原件预览" : position, caption), 15, Ink, true);
         name.ToolTip = file;
         name.Margin = new Thickness(0, 0, 10, 0);
         head.Children.Add(name);
@@ -170,7 +233,9 @@ internal sealed partial class FlowView
                 case "image/png":
                 case "image/jpeg":
                 case "image/webp":
-                    var bitmap = await Task.Run(() => Decode(data.Bytes));
+                    // 复核收到的这份图像与打开时的摘要一致，并限制解码尺寸。
+                    var bitmap = await Task.Run(() => ResultThumbnails.Decode(data, digest, 16384, 16384));
+                    if (bitmap == null) throw new InvalidDataException();
                     if (preview == layer) Replace(area, ImagePreview(bitmap, file));
                     break;
                 default:
@@ -182,7 +247,7 @@ internal sealed partial class FlowView
             if (preview != layer) return;
             var reason = error is InvalidOperationException
                 ? error.Message : "原件格式无法预览，请核对送审文件和本机图像支持。";
-            var message = Body("未能打开证据\n" + reason, 14, "#A54538");
+            var message = Body("未能打开原件\n" + reason, 14, "#A54538");
             message.TextAlignment = TextAlignment.Center;
             message.VerticalAlignment = VerticalAlignment.Center;
             message.Margin = new Thickness(22);
@@ -190,20 +255,7 @@ internal sealed partial class FlowView
         }
     }
 
-    private static BitmapImage Decode(byte[] bytes)
-    {
-        using var stream = new MemoryStream(bytes, false);
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        return bitmap;
-    }
-
-    private static FrameworkElement ImagePreview(BitmapImage source, string file)
+    private static FrameworkElement ImagePreview(BitmapSource source, string file)
     {
         var view = new Grid();
         RowsOf(view, Star, GridLength.Auto);

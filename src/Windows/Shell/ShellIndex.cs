@@ -14,10 +14,14 @@ internal sealed class ShellJob
     internal readonly string Id, Title, State, Owner, Stage, Label, Tone, Glyph, SearchText;
     internal readonly string ListLabel, ListTone;
     internal readonly bool IsLive, ForDiscussion;
+    private readonly ShellIndex _index;
+    private StudioProof[]? _proofs;
+    internal StudioProof[] Proofs => _proofs ??= StudioProof.For(this, _index.LiveRecords);
 
     internal ShellJob(JsonObject row, ShellIndex index)
     {
         Row = row;
+        _index = index;
         Id = ShellIndex.Field(row, "id");
         Title = ShellIndex.Field(row, "title");
         State = ShellIndex.Field(row, "status");
@@ -90,7 +94,25 @@ internal sealed class ShellJob
 }
 
 internal sealed record ShellPending(string Category, string Label, string Tone, string Ref, string Title,
-    string Owner, string Summary, string Route, DateTimeOffset At);
+    string Owner, string Summary, string Route, DateTimeOffset At, string ArtStage = "")
+{
+    internal void Open(DeskContext context)
+    {
+        if (ArtStage != "")
+        {
+            // 从待办直达需要查看的工序，即使上一次停在任务图或其他工序。
+            string key = $"flow.{Ref}.";
+            FlowPage.ClearPreview(context.Memory, Ref);
+            context.Memory[key + "diagram"] = "art";
+            context.Memory[key + "art.stage"] = ArtStage;
+            context.Memory[key + "art.compact"] = "panel";
+            context.Memory.Remove(key + "y.Art." + ArtStage);
+        }
+        else if (Route.StartsWith("record/", StringComparison.Ordinal))
+            context.Memory["library.record." + Ref + ".tab"] = "body";
+        context.Go(Route);
+    }
+}
 
 internal sealed record ShellEvent(string Group, string Title, string Ref, string Body, string Route,
     DateTimeOffset At, string SearchText, string Summary, bool Progress = true);
@@ -130,7 +152,10 @@ internal sealed class ShellIndex
         Jobs = Rows(data, "tasks").Select(row => new ShellJob(row, this))
             .OrderByDescending(job => job.At).ThenByDescending(job => job.Id, StringComparer.Ordinal).ToArray();
         ById = Jobs.ToDictionary(job => job.Id);
-        Pending = Waiting().ToArray();
+        Pending = Waiting().OrderBy(p => p.Category switch
+        {
+            "美术跟进" => 0, "待讨论与确认" => 1, "已暂停" => 2, _ => 3
+        }).ThenByDescending(p => p.At).ToArray();
         Warning = data["warnings"] is JsonArray warnings ? string.Join("\n", warnings.Select(w => w?.ToString())) : "";
     }
 
@@ -205,6 +230,10 @@ internal sealed class ShellIndex
 
     private IEnumerable<ShellPending> Waiting()
     {
+        // 工序与整项任务的状态独立。已结束的任务不再催办，费用异常仍需核对。
+        var art = Jobs.Where(j => FlowPage.HasArt(j.Row)).Select(ArtIssue).OfType<ShellPending>()
+            .ToDictionary(p => p.Ref);
+        foreach (var item in art.Values) yield return item;
         // 待讨论记录及其关联的待安排任务合并为一项待办。
         var queued = Jobs.Where(t => t.State == "queued").ToArray();
         foreach (var row in LiveRecords.Where(r => Field(r, "kind") is "discussion" or "decision"))
@@ -224,8 +253,46 @@ internal sealed class ShellIndex
                 Field(row, "body"), "record/" + id, Time(row, "updatedAt"));
         }
         foreach (var job in queued.OrderByDescending(t => t.ForDiscussion).Concat(Jobs.Where(t => t.State == "blocked")))
+        {
+            if (art.ContainsKey(job.Id)) continue;
             yield return new(job.ForDiscussion ? "待讨论与确认" : job.State == "queued" ? "待制作人安排" : "已暂停",
                 job.Label, job.Tone, job.Id, job.Title, job.Owner, job.Summary, "task/" + job.Id, job.At);
+        }
+    }
+
+    private static ShellPending? ArtIssue(ShellJob job)
+    {
+        var flow = job.Row["artFlow"]!.AsObject();
+        var stages = Rows(flow, "stages").ToArray();
+        bool Flag(string key) => flow[key] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
+        ShellPending Issue(JsonObject step, string label, string summary, string tone = "orange")
+        {
+            var stamp = Time(step);
+            return new(job.State == "blocked" ? "已暂停" : "美术跟进", label, tone, job.Id, job.Title,
+                job.Owner, summary, "task/" + job.Id, stamp == default ? job.At : stamp, Field(step, "id"));
+        }
+        if (stages.FirstOrDefault(s => Field(s, "id") == "tripo") is { } tripo)
+        {
+            if (Flag("pending")) return Issue(tripo, "扣款待核对", "Tripo 扣款待核对，请先查看积分记录。");
+            if (Flag("overBudget")) return Issue(tripo, "超预算", "Tripo 积分已超预算，请查看实扣与预算记录。", "red");
+        }
+        if (job.State is "done" or "cancelled") return null;
+        if (stages.FirstOrDefault(s => Field(s, "status") == "blocked") is { } blocked)
+            return Issue(blocked, "工序阻塞", OverviewData.Join(Field(blocked, "title"), Field(blocked, "note")), "red");
+        if (!Flag("directionGate")) return null;
+        foreach (var stage in stages.Where(s => Field(s, "status") == "done"))
+        {
+            var files = Rows(stage, "evidence").ToArray();
+            bool missing = files.Length == 0 && Field(stage, "id") is "studies" or "critique" or "direction";
+            if (missing || files.Any(file => Field(file, "status") != "ok"))
+                return Issue(stage, "原件待核对", $"「{Field(stage, "title")}」的原件缺失、已变化或无法核对，请先查看工序证据。", "red");
+        }
+        if (job.State != "blocked" &&
+            stages.Any(s => Field(s, "id") == "studies" && Field(s, "status") == "done") &&
+            stages.Any(s => Field(s, "id") == "critique" && Field(s, "status") == "done") &&
+            stages.FirstOrDefault(s => Field(s, "id") == "direction" && Field(s, "status") is "queued" or "active") is { } choice)
+            return Issue(choice, "待选画风", "独立审美复核已完成。查看试稿和复核意见，在项目对话中确认画风。", "violet");
+        return null;
     }
 
     private static string ActionLabel(JsonObject row) => Field(row, "action") switch

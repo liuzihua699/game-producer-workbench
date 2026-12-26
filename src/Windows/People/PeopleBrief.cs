@@ -78,10 +78,10 @@ internal sealed partial class PeopleView
         {
             IsReadOnly = true, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, FontSize = Ui.Size(14), Background = Ui.Brush("#FFFFFF"),
             Foreground = Ui.Brush(Ink), VerticalContentAlignment = VerticalAlignment.Top,
-            BorderThickness = new Thickness(0), Padding = new Thickness(18, 14, 18, 19),
+            BorderThickness = new Thickness(0), Padding = new Thickness(Ui.Space(18, 26), Ui.Space(14, 22), Ui.Space(18, 26), Ui.Space(18, 26)),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         }, "brief-content", "交接原文");
-        TextBlock.SetLineHeight(text, Math.Ceiling(text.FontSize * 1.65));
+        TextBlock.SetLineHeight(text, Math.Ceiling(text.FontSize * 1.55 + Ui.Space(0, 4)));
         var result = Gap(new Grid(), 3, 2, 3, 4);
         var retry = Ui.Button("重新读取", () => reload?.Invoke(), "refresh");
         retry.HorizontalAlignment = HorizontalAlignment.Center;

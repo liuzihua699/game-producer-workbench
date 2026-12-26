@@ -23,6 +23,26 @@ internal sealed partial class FlowView
     {
         string id = S(item, "id");
         var history = Rows(item, "history");
+        if (DirectionGate && id is "studies" or "critique" or "direction")
+        {
+            string tip = id switch
+            {
+                "studies" => "同一主体、同一尺寸，比较轮廓、表演、线条与用色。已有认可的基准图可沿用。",
+                "critique" => "请未参与试稿的人对照目标与反例，说明哪张适合游戏、哪些地方需要改。",
+                _ when S(item, "status") == "done" => "已选定画风。成品定稿与外发授权单独记录。",
+                _ when S(stages[2], "status") != "done" => "等独立审美复核完成，再选定画风。",
+                _ when !DirectionEvidenceOk => "试稿或审美复核原件发生变化，请先核对原件或退回重做。",
+                _ => "看完对照后，在对话中告诉制作人选哪张、想保留什么。也可以全部退回。"
+            };
+            Add(body, Box(Body(tip, 13, Accent, true), Mint, 9, new Thickness(12)), 14);
+            if (id == "direction" && S(stages[2], "status") == "done")
+            {
+                Block(body, "审美复核意见", S(stages[2], "note"), "submit");
+                Add(body, SmallButton("查看复核报告", "file", () => Select(nodes[2])), 14);
+            }
+        }
+        var images = ArtImages(item);
+        if (images.Length > 1) Add(body, CompareButton(images, "stage-compare"), 14);
         Fact(body, "负责人", First(Role(item), "待分派"), "user");
         if (S(item, "at") != "") Fact(body, "更新时间", Time(item), "clock");
         if (Flag(item, "optional")) Fact(body, "工序要求", "可跳过", "flow");
@@ -52,7 +72,13 @@ internal sealed partial class FlowView
             Heading(body, "本工序证据", "proof", evidence.Length);
             for (int i = 0; i < evidence.Length; i++) ArtProof(body, id, i, evidence[i]);
         }
-        else Add(body, Body("本工序尚无证据。", 13, Muted), 17);
+        else if (S(item, "status") == "active" && images.Length == 0 && TaskImages.Length > 0)
+        {
+            var all = CompareButton(TaskImages, "stage-task-images", $"查看任务图片 · {TaskImages.Length}");
+            all.ToolTip = "本工序尚未登记原件，可查看同一任务下的图片和过程稿";
+            Add(body, all, 17);
+        }
+        else if (!(DirectionGate && id == "direction")) Add(body, Body("本工序尚无证据。", 13, Muted), 17);
 
         var charges = Rows(ArtFlow, "charges").Where(c => S(c, "stage") == id).ToArray();
         if (id == "tripo" || charges.Length > 0)
@@ -91,6 +117,8 @@ internal sealed partial class FlowView
             {
                 "unknown" => "待核对", "released" => "已释放", "spent" => "已核实", _ => ""
             }),
+            "done" when Flag(entry, "confirmed") && S(entry, "stage") == "direction" => "用户已选定画风",
+            "done" when Flag(entry, "established") => "沿用已确认的基准图",
             "done" when Flag(entry, "confirmed") => "用户已确认定稿",
             _ => Role(entry)
         };

@@ -19,6 +19,10 @@ internal sealed partial class FlowView
     private string CompactKey => ArtGraph ? "art.compact" : "compact";
     private string ZoomKey => ArtGraph ? "art.zoom" : "zoom";
     private JsonObject ArtFlow => task["artFlow"]!.AsObject();
+    private bool DirectionGate => ArtGraph && stages.Length >= 4 && Flag(ArtFlow, "directionGate") &&
+        S(stages[1], "id") == "studies" && S(stages[2], "id") == "critique" && S(stages[3], "id") == "direction";
+    private bool DirectionEvidenceOk => DirectionGate && stages.Skip(1).Take(2).All(s =>
+        S(s, "status") == "done" && Rows(s, "evidence").Any() && Rows(s, "evidence").All(p => S(p, "status") == "ok"));
     private static bool Flag(JsonObject item, string key) =>
         item[key] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
@@ -74,6 +78,7 @@ internal sealed partial class FlowView
 
     private static string ArtIcon(string id) => id switch
     {
+        "studies" => "image", "critique" => "submit", "direction" => "approve",
         "brief" => "book", "concept" => "image", "split" => "iterations", "tripo" => "cube",
         "blender" => "mesh", "material" => "grid", "rig" => "flow", "animation" => "motion",
         "engine" => "screen", "qa" => "tasks", "review" or "final" => "submit", "feedback" => "discussion",
@@ -96,6 +101,12 @@ internal sealed partial class FlowView
             if (S(item, "id") == "feedback" && S(item, "status") == "done" &&
                 Rows(item, "history").LastOrDefault() is { } final && Flag(final, "confirmed"))
                 state = "已定稿";
+            if (DirectionGate && S(item, "id") == "direction")
+            {
+                if (S(item, "status") == "done") state = "画风已选";
+                else if (i == currentStage && S(item, "status") != "blocked")
+                    (state, tone) = DirectionEvidenceOk ? ("等你选稿", "orange") : ("核对原件", "red");
+            }
             nodes.Add(new Node(Section.Art, i, i, S(item, "title"), ArtIcon(S(item, "id")),
                 tone, First(Role(item), "待分派"), state));
         }
@@ -106,6 +117,7 @@ internal sealed partial class FlowView
         latest.ToolTip = Join("定位当前", nodes[currentStage].Title, nodes[currentStage].Tag);
         AutomationProperties.SetAutomationId(latest, "art-current");
         Dock(head, latest, System.Windows.Controls.Dock.Right);
+        TaskGallery(head, "art-compare");
         var icon = Glyph("iterations", 18, Accent);
         icon.Margin = new Thickness(0, 0, 9, 0);
         Dock(head, icon, System.Windows.Controls.Dock.Left);

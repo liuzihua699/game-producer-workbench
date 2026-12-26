@@ -54,7 +54,7 @@ internal sealed partial class PeopleView
         root.SizeChanged += (_, e) =>
         {
             bool compact = e.NewSize.Width < 900 || e.NewSize.Height < 510;
-            double side = compact ? 18 : 34, top = compact ? 16 : 24;
+            double side = compact ? 18 : Ui.Space(30, 44), top = compact ? 16 : Ui.Space(20, 30);
             page.Margin = new Thickness(side, top, side, _ctx.Page == "role" ? top : 0);
         };
         return root;
@@ -86,7 +86,7 @@ internal sealed partial class PeopleView
         var item = Label(text, size, color, bold);
         item.TextWrapping = TextWrapping.Wrap;
         item.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
-        item.LineHeight = Math.Ceiling(item.FontSize * 1.62);
+        item.LineHeight = Math.Ceiling(item.FontSize * 1.54 + Ui.Space(0, 4));
         if (lines > 0)
         {
             item.MaxHeight = item.LineHeight * lines;
@@ -156,6 +156,7 @@ internal sealed partial class PeopleView
             ItemsSource = items.Select(o => o.Label).ToArray(),
             SelectedIndex = Math.Max(Array.FindIndex(items, e => e.Id == selected), 0)
         }, key, label);
+        Ui.BindSize(combo, 12.5);
         combo.SelectionChanged += (_, _) => { if (combo.SelectedIndex >= 0) changed(items[combo.SelectedIndex].Id); };
         return combo;
     }
@@ -213,7 +214,7 @@ internal sealed partial class PeopleView
                     Padding = new Thickness(5, 2, 5, 2) }, 6);
                 badge.Visibility = count < 0 ? Visibility.Collapsed : Visibility.Visible;
                 var button = Click(Horizontal(caption, badge), "tab-" + id, count < 0 ? title : $"{title} {count}", () => Select(id));
-                button.Padding = new Thickness(1, 10, 1, 11);
+                button.Padding = new Thickness(1, Ui.Space(9, 14), 1, Ui.Space(10, 15));
                 var line = new Border { Height = 2, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false };
                 var tab = Gap(new Grid(), r: 18);
                 tab.Children.Add(button);

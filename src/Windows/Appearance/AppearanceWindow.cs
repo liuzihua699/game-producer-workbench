@@ -13,7 +13,7 @@ namespace GameProducerWorkbench;
 internal sealed class AppearanceWindow : Window
 {
     private readonly RadioButton[] themes = new RadioButton[DeskAppearance.Themes.Length];
-    private readonly ComboBox fonts = new(), sizes = new();
+    private readonly ComboBox fonts = new(), sizes = new(), densities = new();
     private readonly Border sample = new();
     private readonly TextBlock sampleHeading = new(), sampleText = new();
     private readonly TextBlock note = Ui.Text("仅保存在这台电脑上", 12, Ui.Muted);
@@ -78,17 +78,18 @@ internal sealed class AppearanceWindow : Window
             options.Children.Add(option);
         }
 
-        var controls = Columns(-1.65, 14, -1);
+        var controls = Columns(-1.55, 14, -1, 14, -1);
         body.Children.Add(controls);
         Put(controls, Field("中文字体", "font", fonts, DeskAppearance.Typefaces.Select(x => x.Name).ToArray()));
         Put(controls, Field("正文字号", "size", sizes, DeskAppearance.Sizes.Select(x => x.Name).ToArray()), 2);
-        sampleHeading.Text = "阅读预览  ·  制作人工作台";
-        sampleHeading.FontWeight = FontWeights.Bold;
-        sampleText.Text = "在任务清单中查看进展、岗位回报和送审证据。";
+        Put(controls, Field("布局间距", "density", densities, DeskAppearance.Densities.Select(x => x.Name).ToArray()), 4);
+        sampleHeading.FontWeight = FontWeights.SemiBold;
+        sampleText.Text = "在首页查看需要确认的事项。点开任务，比较试稿或阅读复核意见。";
         sampleText.TextWrapping = TextWrapping.Wrap;
         var page = new StackPanel();
         page.Children.Add(sampleHeading);
         page.Children.Add(Spaced(sampleText, top: 5));
+        body.Children.Add(Spaced(Prose("主页面按 Ctrl + 加号或减号调整字号，Ctrl + 0 恢复标准。", 12, Ui.Muted), top: 10));
         sample.Child = page;
         sample.Padding = new Thickness(15, 12, 15, 13);
         sample.BorderThickness = new Thickness(1);
@@ -174,21 +175,27 @@ internal sealed class AppearanceWindow : Window
         themes[Array.FindIndex(DeskAppearance.Themes, item => item.Key == choice.Theme)].IsChecked = true;
         fonts.SelectedIndex = Array.FindIndex(DeskAppearance.Typefaces, item => item.Key == choice.Font);
         sizes.SelectedIndex = Array.FindIndex(DeskAppearance.Sizes, item => item.Size == choice.Size);
+        densities.SelectedIndex = Array.FindIndex(DeskAppearance.Densities, item => item.Key == choice.Density);
         Preview();
     }
 
     private void Preview()
     {
-        if (fonts.SelectedIndex < 0 || sizes.SelectedIndex < 0) return;
+        if (fonts.SelectedIndex < 0 || sizes.SelectedIndex < 0 || densities.SelectedIndex < 0) return;
         var theme = Array.FindIndex(themes, item => item.IsChecked == true);
         if (theme < 0) return;
         Choice = new DeskAppearance(DeskAppearance.Themes[theme].Key,
-            DeskAppearance.Typefaces[fonts.SelectedIndex].Key, DeskAppearance.Sizes[sizes.SelectedIndex].Size);
+            DeskAppearance.Typefaces[fonts.SelectedIndex].Key, DeskAppearance.Sizes[sizes.SelectedIndex].Size,
+            DeskAppearance.Densities[densities.SelectedIndex].Key);
         var colors = new DeskColors(Choice.Theme);
         sample.Background = colors.Sample("#FFFFFF");
         sample.BorderBrush = colors.Sample(Ui.Line);
         sampleText.FontFamily = sampleHeading.FontFamily = Choice.Family;
-        sampleHeading.FontSize = Choice.Size + 1;
+        sampleHeading.Text = $"阅读预览    ·    正文 {Choice.Size}    /    辅助信息 {Choice.Scale(12)}";
+        sampleHeading.FontSize = Choice.Scale(16);
+        sampleText.LineHeight = Math.Ceiling(Choice.Size * Choice.Space(144, 174) / 100);
+        sampleText.Margin = new Thickness(0, Choice.Space(3, 12), 0, 0);
+        sample.Padding = new Thickness(Choice.Space(12, 24));
         sampleHeading.Foreground = colors.Sample(Ui.Emerald);
         sampleText.FontSize = Choice.Size;
         sampleText.Foreground = colors.Sample(Ui.Ink);

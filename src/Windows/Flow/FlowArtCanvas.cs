@@ -90,8 +90,8 @@ internal sealed partial class FlowView
         rows = (nodes.Count + artColumns - 1) / artColumns;
         firstColumn = (rows * artColumns - nodes.Count) / 2;
         string setting = Get(ZoomKey);
-        visibleRows = setting == "" ? Math.Clamp((int)((height - 8) / 54), 1, rows) : rows;
-        double spacing = Math.Clamp(Math.Floor(height / (visibleRows * 5.5)), 18, 44);
+        visibleRows = setting == "" ? Math.Clamp((int)((height - 8) / Ui.Space(56, 102)), 1, rows) : rows;
+        double spacing = Math.Clamp(Math.Floor(height / (visibleRows * 5.5)), Ui.Space(18, 30), 48);
         cardWidth = Math.Clamp(Math.Floor((width - 28 - gap * (artColumns - 1)) / artColumns), 210, 304);
         cardHeight = Math.Clamp(Math.Floor((height - 28 - spacing * (visibleRows - 1)) / visibleRows), 36, 112);
         pitch = cardHeight + spacing;

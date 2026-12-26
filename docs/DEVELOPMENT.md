@@ -62,6 +62,6 @@ if ($LASTEXITCODE -ne 0) { throw '回归测试未通过' }
 
 ## 调整模板
 
-项目级总技能、五个制作入口和五个美术技能在 `starter/.agents/skills`，十二个专业岗位在 `starter/.codex/agents`，岗位目录在 `starter/Production/Desk/catalog/roles.json`。调整文件名或新增岗位时，同时核对 `service/installation.py` 的初始化清单、`tools/package.py` 的发行清单和自动化测试。版本变更需核对 `VERSION`、打包校验和发行标签。模板默认仅用于新游戏。已有项目通过[单项目升级](UPGRADE.md)单独接入。
+项目级总技能、五个制作入口和六个美术技能在 `starter/.agents/skills`，十二个专业岗位在 `starter/.codex/agents`，岗位目录在 `starter/Production/Desk/catalog/roles.json`。调整文件名或新增岗位时，同时核对 `service/installation.py` 的初始化清单、`tools/package.py` 的发行清单和自动化测试。版本变更需核对 `VERSION`、打包校验和发行标签。模板默认仅用于新游戏。已有项目通过[单项目升级](UPGRADE.md)单独接入。
 
 请使用虚构的名称、讨论和证据制作演示。检查仓库与安装包的精确清单，留意截图、构建元数据、个人路径和访问凭据。不要把本机项目索引、开发资料或用户偏好加入发行文件。
